@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.repair
+.vitest
+test-results
+playwright-report
+next-env.d.ts
+*.tsbuildinfo
+Dockerfile*
+docker-compose*.yml

@@ -29,6 +29,10 @@ tools/validate.py           check every bug (see below)
 | `files` | files changed by the patch, relative to the app root |
 | `line_range` | `[start, end]` in `files[0]`, **in the buggy (injected) version**. Used for diagnosis accuracy. |
 
+`line_range` conventions (checked by `test_inject.py` against the patch):
+- Changed or added lines: the range covers those lines in the buggy file.
+- **Pure deletion** (the patch only removes lines, e.g. a removed check): there is no buggy line to point at, so the range points at the **deletion site** in the buggy file: the line just before and the line just after the removed block (e.g. BUG-TODO-003: `[35, 36]`).
+
 ## Mutation operators
 
 | Operator | Mutation |
@@ -53,11 +57,25 @@ in-memory store is shared by parallel workers).
 ## Running
 
 ```
-make validate                                     # all bugs, in Docker (~2 min for 3 bugs)
+make validate                                     # all bugs, in Docker (~1.5 min warm for 3 bugs)
 uv run python benchmark/tools/validate.py BUG-TODO-001
 uv run python benchmark/tools/inject.py BUG-TODO-001 /tmp/work
+make sandbox-test APP=benchmark/apps/todo         # run an app's own suites in the sandbox
 ```
 
-Each app has `docker-compose.yml` with a `server` service (the app) and a
-`tests` service (Playwright image, runs Vitest and Playwright), both on an
-internal network. Playwright's `testDir` can be overridden with `PW_TEST_DIR`.
+Apps contain **no Docker files**: every app of the fixed profile is built and
+run from the sandbox-owned templates in `backend/repair/sandbox/docker/`
+(spec §4, D-012). `validate.py` uses `Sandbox(mode="evaluation")`, the only
+mode that may mount `hidden_tests/` (read-only, at run time; hidden tests are
+never copied into a workspace or built into an image).
+
+## App requirements (fixed profile)
+
+- `package.json` + `package-lock.json` pinning `@playwright/test` (the test image
+  tag is taken from it); `next build` must succeed; the app listens on port 3000.
+- `playwright.config.ts` with `testDir`, `baseURL` from `BASE_URL`; Vitest config
+  (optional) as `vitest.config.*`.
+- Dependencies are installed with `npm ci --ignore-scripts`. If an app ever needs
+  install scripts, it may opt out (`Sandbox(..., ignore_scripts=False)`,
+  `--allow-scripts` on the CLI); the opt-out and its reason must be recorded in
+  that app's README (D-012.4). No current app opts out.

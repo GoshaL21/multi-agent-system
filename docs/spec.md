@@ -40,6 +40,8 @@ port: 3000
 env: { DATABASE_URL: "postgres://test:test@db:5432/test" }
 ```
 
+Apps of this profile are built and run from **sandbox-owned Docker templates** (`backend/repair/sandbox/docker/`). Docker files inside the app are not used, so an agent editing its workspace cannot weaken limits or networking. Real repos that need their own setup can opt in later via `.repair.yml` (M8). In that case their Docker files become protected paths.
+
 ## 5. Architecture
 
 Orchestration is a **LangGraph state graph**. The orchestrator controls the order, the state, and the stop conditions; agents are LLM nodes with tools that do one job each. Non-LLM parts are deterministic modules.
@@ -96,6 +98,13 @@ Per bug (`benchmark/bugs/<BUG-ID>/`):
 - `bug.yaml`: id, app, mutation_operator, description, expected_behavior, files, line_range, category, plus `symptom_report`, a user-style description of the observable symptom only (no file, line or cause). For repair-only runs the orchestrator passes **only** `symptom_report` to agents; the rest of `bug.yaml` stays hidden;
 - `inject.patch`: applying it to the correct app creates the bug (reversing it = reference fix);
 - hidden tests in `benchmark/hidden_tests/<BUG-ID>/`.
+
+Validity requirements for every benchmark bug (checked by `benchmark/tools/validate.py`):
+- on the correct app, the regression suite, the repro test and the hidden tests all pass;
+- with the bug injected, **the existing regression suite still passes** (the bug escaped the project's own tests, as real bugs do), the repro test fails, and at least one hidden test fails;
+- `files`/`line_range` match the lines that the patch changes in the buggy version.
+
+This reflects the realistic setting: the system targets defects that the project's existing tests did not catch. The regression suite therefore contains no negative tests for the injected behaviours. The thesis methodology states this explicitly.
 
 **Part B (realism):** 2–3 small real open-source Next.js repos, used as a demonstration. BugsJS may be used as an optional extra source.
 

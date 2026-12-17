@@ -1,7 +1,7 @@
 # Progress (maintained by Claude Code)
 
 ## Current milestone
-M0 — accepted (2026-12-17). M1 — implemented, awaiting user confirmation
+M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — implemented, awaiting user confirmation
 
 ## Log
 <!-- After each task: date, milestone, what was done, how to verify, known issues -->
@@ -96,6 +96,82 @@ Warnings:
 Spec questions for the architect: see Q11, Q12.
 ```
 
+### 2026-12-17 — M2: Sandbox Manager
+**Done:**
+- `backend/repair/sandbox/`:
+  - `workspace.py`: `create_workspace()` (copy without build output, refuses dest inside `benchmark/`), `check_clean()` (refuses `bug.yaml`, `inject.patch`, `hidden_tests/`, `.validate/`, symlinks into protected dirs, and any file whose sha256 equals a hidden test / bug.yaml / inject.patch), `check_mount()` (agent mode: only dirs inside the workspace; evaluation mode: anything).
+  - `sandbox.py`: `Sandbox(workspace, run_dir, mode="agent"|"evaluation")` context manager: `build()` (check_clean, then `docker build` of server + tests images from sandbox templates; install/build times and warm/cold cache from BuildKit output), `start()` (compose up, health-wait), `run_vitest()`, `run_playwright(name, test_dir)` (read-only mount of extra test dirs), `exec()`, `collect_logs()`, `teardown()` (always: `down -v`, image tags removed); `cleanup_stale()` at start.
+  - `results.py` + `models.py` (pydantic): per-test results from Playwright/Vitest JSON reports; 5xx responses, console errors and page errors from Playwright traces; server log; `PhaseTimes` (install, build, start, per-run test times, cache warm/cold). Saved as `<run_dir>/sandbox.json`.
+  - `docker/`: sandbox-owned `server.Dockerfile` (npm ci layer keyed on package*.json, BuildKit cache mount for `.next/cache`, non-root), `tests.Dockerfile` (Playwright image version from the lockfile, non-root), per-Dockerfile `.dockerignore`, `compose.yml` (internal network, CPU/RAM/pids limits, read-only rootfs + tmpfs, cap_drop ALL, no-new-privileges), `playwright.sandbox.config.ts` (wrapper around the app's config).
+  - `python -m repair.sandbox <app-dir>` / `make sandbox-test APP=...`: run an app's own suites in the sandbox.
+- `benchmark/apps/todo`: Docker files removed (D-012), `PW_TEST_DIR` hook and `output: "standalone"` removed (D-013). Bug patches unchanged.
+- `benchmark/tools/validate.py` now uses `Sandbox(mode="evaluation")`; hidden tests are mounted read-only, never copied; repro tests go to `.repair/repro/<BUG-ID>/`; the report shows the hidden-test count per bug and a bug with zero hidden tests is invalid (D-011.12). `inject.py` reuses `create_workspace`.
+- Fixture app `backend/tests/fixtures/oracle-app/` (console error, uncaught page error, throwing API route), not a benchmark app (D-012.2).
+- Tests: 28 unit tests (no Docker) for workspace guard, modes, parsers, build helpers; 5 Docker integration tests (`make test-docker`):
+  - `test_todo_with_bug_001` (Done-when): regression 10 + 6 pass, repro fails, `POST /api/todos 500` captured with its test id, `TypeError` in server log, hidden mount refused in agent mode on a live sandbox, no internet from the run network, server container non-root / read-only / 1 CPU / 512 MiB / cap_drop ALL / no-new-privileges / internal network, `sandbox.json` written, no leftovers.
+  - oracle fixture: console error, page error, 5xx and server exception all captured.
+  - source-only change → `npm ci` layer cached (warm, install 0 s), build layer re-run.
+  - cleanup after an exception inside the `with` block; `cleanup_stale()` removes an old labelled project.
+- Implementation details logged as D-013.
+
+**Verify:**
+- `make lint && make test` → 42 passed (5 docker tests deselected).
+- `make test-docker` → 5 passed (~45 s warm).
+- `make validate` → `20/20 checks passed` (~1.5 min warm; per variant: install 0 s, build ~6–7 s, start ~2 s).
+
+**Known issues / notes:**
+- Cold build of an app (first time, empty cache): install ~11 s + build ~28 s (fixture app). D-012.3: measured experiments must warm-build each app first (M7); `PhaseTimes.cache` records the state of every build.
+- The trace format is Playwright-internal (stable for the pinned 1.66.0). Parsing is covered by a unit test with a synthetic trace and by the fixture integration test; a Playwright upgrade must re-run `make test-docker`.
+- `cleanup_stale()` uses a 2 h age limit, so a single sandbox living longer than 2 h could be removed by a parallel run's start-up cleanup. Runs are expected to be minutes long.
+- The tests container is not read-only (Playwright/Vitest write caches and results); it has no network access beyond the server and runs as non-root.
+- For M3: the sandbox's Playwright wrapper spreads the app's whole `playwright.config.ts`, so an agent edit there (`testIgnore`, `grepInvert`, `projects`) could silently drop tests. The tamper check must protect `playwright.config.*` and `vitest.config.*` (they are test configs per spec §6.5).
+- For M4: `Sandbox(mode=...)` is a constructor argument. The agent tool layer must construct agent-mode sandboxes only and must not expose `mode` (D-012.1); add a test there.
+- The image build step (`npm run build`, app code) runs with network access, like `npm ci` (Docker builds use the default network). See Q15.
+
+**Architect-reviewer report (2026-12-17), and what was done about it:**
+```
+REVIEW: M2 — Sandbox Manager — PASS WITH WARNINGS
+
+Done-when check: make lint && make test → 40 passed, 5 deselected; make test-docker → 5 passed
+(46.6 s; test_todo_with_bug_001: regression 10/10 + 6/6, repro fails, POST /api/todos 500 with
+repro test id, TypeError in server log, agent-mode hidden mount refused, no internet, server
+container non-root / read-only / 1 CPU / 512 MiB / cap_drop ALL / no-new-privileges / internal
+network, sandbox.json written, no leftovers); make validate → 20/20 (1:27, warm, hidden_tests=3
+per bug). No labelled containers or networks left afterwards.
+Plan points 1–6, D-012.1–4, Docker files removed from todo: all met. No hidden_tests/ or bugs/
+changes, no LLM code, no scope creep.
+
+Violations (must fix):
+- None.
+
+Warnings:
+1. test_cleanup_stale calls cleanup_stale(max_age_s=0): removes every labelled project and prunes
+   images/networks, so it would kill a parallel validate/sandbox.
+   → Fixed: cleanup_stale(prefix=...) — the test only touches its own project; global pruning
+     only runs with the default prefix.
+2. D-012.1 is enforced by convention: `mode` is a free constructor argument; no agent tools yet.
+   → Noted for M4 (agent tool layer must not expose mode; test there).
+3. result.error stays None when SandboxError is caught inside the `with` block (validate, CLI), so
+   build/start failures are missing from sandbox.json.
+   → Fixed: every SandboxError raised by build/start/test runs is recorded in result.error first
+     (unit test added).
+4. teardown(): a TimeoutExpired in `compose down` skips image removal and the sandbox.json write.
+   → Fixed: each teardown step runs independently; sandbox.json is always written.
+5. Wrapper spreads the app's playwright.config.ts; agent edits there could drop tests.
+   → Noted for M3 (tamper check must protect playwright.config.* and vitest.config.*).
+6. todo's playwright.config.ts (a test config) was edited to remove PW_TEST_DIR. Justified by
+   D-013.1, before M3; not a violation.
+7. Parser tests moved; the "no report → load_errors" path had no unit test.
+   → Fixed: unit test with a crashed runner (no report) for both Playwright and Vitest.
+8. Tests container is not read-only and its limits aren't asserted. → Documented (known issues).
+9. forbidden_hashes cached for the whole process. → Fixed: recomputed per check.
+10. Can't verify authorship of spec.md / D-011 / D-012 while uncommitted; content matches.
+11. progress.md numbers match the reviewer's runs.
+
+Spec questions for the architect: see Q14, Q15.
+```
+After the fixes: make lint && make test → 42 passed; make test-docker → 5 passed; make validate → 20/20.
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 
@@ -137,8 +213,17 @@ With the run network `internal: true`, the browser must reach the app. Proposal:
 ### Q10 (2026-12-17, from architect-reviewer M0) — Ownership of CLAUDE.md outside "Commands" — RESOLVED (D-009.10)
 D-008.1 changed the CLAUDE.md "Stack" section. Proposal: state in decisions.md that the architect (via the user) owns every CLAUDE.md section except "Commands", so the history is clear.
 
-### Q11 (2026-12-17, from architect-reviewer M1) — Make "latent bug" official?
+### Q11 (2026-12-17, from architect-reviewer M1) — Make "latent bug" official? — RESOLVED (D-011.11)
 D-010.4 requires a valid benchmark bug to be latent for the regression suite (regression passes with the bug injected). spec §8 / M1 don't say so. Should it be added to spec §8?
 
-### Q12 (2026-12-17, from architect-reviewer M1) — Definition of "hidden tests fail"
+### Q12 (2026-12-17, from architect-reviewer M1) — Definition of "hidden tests fail" — RESOLVED (D-011.12)
 `validate.py` accepts a hidden suite as failing on the buggy app if **at least one** of its tests fails (and none has load errors). Alternative: **every** hidden test must fail. Today all 3 hidden tests fail for every bug, so nothing changes now. I'd keep "at least one" (a hidden suite may include a recovery/sanity test). Please confirm.
+
+### Q13 (2026-12-17) — When does a diagnosis "hit" the ground truth?
+spec §9 has file-level top-1/top-3 localization. If line-level accuracy is also reported later: does a predicted location count as correct when it overlaps any line of `line_range` (for pure deletions, the deletion site, see benchmark/README.md), or is a tolerance window (e.g. ±N lines) used? Not needed before M6.
+
+### Q14 (2026-12-17, from architect-reviewer M2) — milestones.md M1 text
+`docs/milestones.md` M1 still lists "Dockerfile + docker-compose.yml" in `benchmark/apps/todo`; D-012 removed them (sandbox-owned templates). Please update the M1 text.
+
+### Q15 (2026-12-17, from architect-reviewer M2) — Network during the build step
+spec §7 allows network in the install phase. The image build also runs `npm run build` (app code, possibly agent-modified) with network access, because `docker build` uses the default network. Options: (a) accept (the build is part of the install phase); (b) build with `--network=none` for the build stage (BuildKit supports `RUN --network=none`), so only `npm ci` has network. I'd propose (b): a one-line change in `server.Dockerfile`, low risk for Next.js builds, closes an exfiltration path for agent-written code. Please decide.

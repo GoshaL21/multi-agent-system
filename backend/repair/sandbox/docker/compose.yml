@@ -1,0 +1,51 @@
+# Sandbox-owned run phase (spec §7). Images are built beforehand by the sandbox
+# (install phase, with network); here every container sits on an internal
+# network: no internet, no published ports. The app service is "server"
+# because "app"/"web" are HSTS-preloaded TLDs (D-010.1).
+x-hardening: &hardening
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  labels:
+    repair.sandbox: "1"
+
+services:
+  server:
+    <<: *hardening
+    image: ${SERVER_IMAGE:?}
+    user: node
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:mode=1777
+    cpus: 1.0
+    mem_limit: 512m
+    pids_limit: 256
+    networks: [run]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
+  tests:
+    <<: *hardening
+    image: ${TESTS_IMAGE:?}
+    profiles: [tests]
+    user: pwuser
+    cpus: 2.0
+    mem_limit: 2g
+    shm_size: 1gb
+    pids_limit: 1024
+    environment:
+      BASE_URL: http://server:3000
+      CI: "1"
+    networks: [run]
+    depends_on:
+      server:
+        condition: service_healthy
+
+networks:
+  run:
+    internal: true
+    labels:
+      repair.sandbox: "1"

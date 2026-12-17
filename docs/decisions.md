@@ -27,3 +27,18 @@
   4. Valid benchmark bug = latent for the regression suite: regression passes with the bug injected; repro and hidden tests fail. Enforced by `benchmark/tools/validate.py`.
   5. Vitest 5 writes the JSON report to a file by default; tools pass `--outputFile=/dev/stdout`.
   6. TypeScript 5.9.3 (TS 7 support in Next 16 unconfirmed).
+- D-011 [chat] M1 accepted. Answers to Q11–Q12:
+  11. Yes. spec §8 now lists the bug validity requirements, including "the regression suite passes with the bug injected".
+  12. "At least one hidden test fails" is kept. The report should also show the number of hidden tests per bug. A bug whose hidden tests all fail is fine; a bug with zero hidden tests is invalid.
+- D-012 [chat] M2 plan approved. Sandbox-owned Docker templates for the fixed profile; the app's Dockerfile/docker-compose.yml are removed from benchmark apps (this changes an M1 deliverable). Additional requirements:
+  1. Hidden-test mounts (`extra_dirs` under benchmark/hidden_tests) are allowed only in an explicit evaluation mode. Any call path that agent tools can reach must refuse them. Add a test.
+  2. The throwing fixture page lives in a separate fixture app under backend/tests/fixtures/, never inside a benchmark app (it would be a fake defect for detection).
+  3. Record build-cache state (warm/cold) in PhaseTimes. Before any measured experiment, each app is warm-built once, so Execution Time is comparable across variants.
+  4. If `npm ci --ignore-scripts` breaks a future app, allow a per-app opt-out and record it in that app's README.
+- D-013 [code] M2 implementation details:
+  1. Supersedes D-010.2: the app's `playwright.config.ts` no longer reads `PW_TEST_DIR`. The sandbox mounts a wrapper config (`backend/repair/sandbox/docker/playwright.sandbox.config.ts`) that imports the app's config and sets testDir, JSON reporter and tracing. Apps need no sandbox-specific code.
+  2. The server image runs `next start` from the build stage (no `output: "standalone"`), so any Next.js app of the profile works without config changes; `output: "standalone"` was removed from `todo`.
+  3. Implicit-oracle signals come from Playwright traces (`trace: on`, `snapshots: true` is needed for network entries; screenshots off, ~5–10 KiB per test): 5xx responses (browser and API-client requests), console errors, uncaught page errors. Server-side exceptions come from the server log. Verified with the oracle fixture app.
+  4. Forbidden in workspaces/images: `bug.yaml`, **`inject.patch`** (reversing it is the reference fix), hidden tests (by name and by sha256 content), `hidden_tests/`, `.validate/`, symlinks into protected dirs. Checked before every build and every test-dir mount.
+  5. Sandbox modes: `agent` (default; mounts only from inside the workspace, workspace must not be inside `benchmark/`) and `evaluation` (benchmark tooling only; may mount hidden tests read-only at run time).
+  6. Cleanup: projects are named `repair-<name>-<8 hex>` and labelled `repair.sandbox=1`; teardown in `__exit__` (`down -v`, image tags removed, build cache kept); `cleanup_stale()` at every sandbox start removes labelled projects older than 2 h.

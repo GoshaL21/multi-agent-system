@@ -7,21 +7,16 @@ and applies the bug's inject.patch there. The original app is never modified.
 """
 
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import yaml
+from repair.sandbox import create_workspace
 
 BENCHMARK_DIR = Path(__file__).resolve().parents[1]
 APPS_DIR = BENCHMARK_DIR / "apps"
 BUGS_DIR = BENCHMARK_DIR / "bugs"
-
-# Build/install output that must not be copied into a workspace.
-COPY_IGNORE = shutil.ignore_patterns(
-    "node_modules", ".next", "next-env.d.ts", "*.tsbuildinfo", "test-results", "playwright-report"
-)
 
 
 def bug_dir(bug_id: str) -> Path:
@@ -41,9 +36,7 @@ def copy_app(app: str, workdir: Path) -> None:
     src = APPS_DIR / app
     if not src.is_dir():
         raise ValueError(f"unknown app: {app}")
-    if workdir.exists() and any(workdir.iterdir()):
-        raise ValueError(f"workdir is not empty: {workdir}")
-    shutil.copytree(src, workdir, ignore=COPY_IGNORE, dirs_exist_ok=True)
+    create_workspace(src, workdir)
 
 
 def apply_patch(patch: Path, workdir: Path) -> None:

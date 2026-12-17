@@ -1,9 +1,7 @@
 import filecmp
-import json
 
 import pytest
 from inject import APPS_DIR, BUGS_DIR, inject, load_bug, main
-from validate import parse_playwright_json, parse_vitest_json
 
 BUG_IDS = sorted(p.name for p in BUGS_DIR.iterdir() if (p / "bug.yaml").is_file())
 REQUIRED_FIELDS = {
@@ -96,48 +94,3 @@ def test_non_empty_workdir_is_rejected(tmp_path):
     (tmp_path / "w").mkdir()
     (tmp_path / "w" / "keep.txt").write_text("x")
     assert main([BUG_IDS[0], str(tmp_path / "w")]) == 1
-
-
-def test_parse_playwright_json():
-    report = {
-        "stats": {"expected": 2, "unexpected": 1, "flaky": 0, "skipped": 0},
-        "errors": [],
-        "suites": [
-            {"suites": [{"specs": [{"title": "bad", "ok": False}, {"title": "good", "ok": True}]}]}
-        ],
-    }
-    run = parse_playwright_json("noise\n" + json.dumps(report))
-    assert (run.passed, run.failed, run.failed_tests) == (2, 1, ["bad"])
-    assert run.some_fail and not run.all_pass
-
-
-def test_parse_playwright_load_error_is_not_a_failure():
-    report = {"stats": {"expected": 0, "unexpected": 0}, "errors": [{"message": "SyntaxError"}]}
-    run = parse_playwright_json(json.dumps(report))
-    assert not run.some_fail and not run.all_pass
-
-
-def test_parse_vitest_json():
-    report = {
-        "numPassedTests": 3,
-        "numFailedTests": 0,
-        "testResults": [{"status": "passed", "assertionResults": [{"status": "passed"}]}],
-    }
-    run = parse_vitest_json(json.dumps(report) + "JSON report written to /dev/stdout\n")
-    assert run.all_pass
-
-
-def test_parse_vitest_suite_load_error():
-    report = {
-        "numPassedTests": 0,
-        "numFailedTests": 0,
-        "testResults": [
-            {"status": "failed", "message": "Cannot find module", "assertionResults": []}
-        ],
-    }
-    run = parse_vitest_json(json.dumps(report))
-    assert run.errors and not run.all_pass and not run.some_fail
-
-
-def test_parse_garbage_output():
-    assert parse_vitest_json("no json here").errors

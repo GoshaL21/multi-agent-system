@@ -5,6 +5,7 @@ description = "Multi-agent system for detection and repair of input/error-handli
 readme = "README.md"
 requires-python = "==3.12.*"
 dependencies = [
+    "pydantic>=2.14.4",
     "pyyaml>=6.0.5",
 ]
 
@@ -20,6 +21,7 @@ packages = ["backend/repair"]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests", "benchmark/tools"]
+markers = ["docker: needs a running Docker daemon (slow); run with `make test-docker`"]
 
 [tool.ruff]
 line-length = 100

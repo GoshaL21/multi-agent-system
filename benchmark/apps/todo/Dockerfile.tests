@@ -1,9 +1,0 @@
-# Test runner image: Vitest + Playwright (browsers preinstalled), non-root.
-FROM mcr.microsoft.com/playwright:v1.66.0-noble
-WORKDIR /app
-RUN chown pwuser:pwuser /app
-USER pwuser
-ENV CI=1 NEXT_TELEMETRY_DISABLED=1
-COPY --chown=pwuser:pwuser package.json package-lock.json ./
-RUN npm ci --ignore-scripts
-COPY --chown=pwuser:pwuser . .
