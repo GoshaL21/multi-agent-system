@@ -5,14 +5,16 @@
 # reuses it and only the build layers run again.
 FROM node:22-alpine AS deps
 WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
 ARG NPM_CI_FLAGS=--ignore-scripts
 COPY package.json package-lock.json ./
 RUN npm ci $NPM_CI_FLAGS
 
 FROM deps AS app
-ENV NEXT_TELEMETRY_DISABLED=1
 COPY . .
-RUN --mount=type=cache,target=/app/.next/cache npm run build
+# Only `npm ci` has network access; the build (app code, possibly agent-written)
+# runs without network (D-014.15).
+RUN --network=none --mount=type=cache,target=/app/.next/cache npm run build
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
 USER node
 EXPOSE 3000

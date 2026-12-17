@@ -11,7 +11,7 @@ Do one milestone at a time. The user confirms completion.
 - **Done when:** `make lint && make test` pass (with a smoke test) and `main` is on GitHub.
 
 ## M1 — First benchmark app + 3 bugs
-- `benchmark/apps/todo`: Next.js App Router + TS, API routes (`/api/todos` CRUD), one form page, file- or in-memory storage (no DB yet). Dockerfile + docker-compose.yml.
+- `benchmark/apps/todo`: Next.js App Router + TS, API routes (`/api/todos` CRUD), one form page, file- or in-memory storage (no DB yet). (Docker files were later replaced by sandbox-owned templates, see D-012.)
 - Regression tests: Vitest for API handlers, Playwright Test for UI flows. All pass on the correct app.
 - 3 bugs (`BUG-TODO-001..003`) with `bug.yaml` (incl. `symptom_report`), `inject.patch`, a reference repro test (`repro.spec.ts`, agent-visible in repair-only mode), and hidden tests (different from the repro test), each using a different mutation operator.
 - `benchmark/tools/inject.py <BUG-ID> <workdir>`: copy the app, apply the patch. `benchmark/tools/validate.py`: for each bug, its hidden tests fail with the bug and pass without it.
@@ -24,7 +24,9 @@ Do one milestone at a time. The user confirms completion.
 ## M3 — Verification Engine (deterministic, no LLM)
 - `verify(workspace, patch, repro_tests, baseline_results) -> VerificationResult` implementing spec §6 (build, repro, regression, impact placeholder, tamper check).
 - Baseline run: record which tests pass before the patch.
-- **Done when:** for each of the 3 bugs: injected → FAIL; reference fix → VERIFIED; a patch that edits a test file → REJECTED (tamper).
+- Protected paths include test files, `playwright.config.*`, `vitest.config.*`, `package.json` scripts, `tsconfig*.json`, lint configs, `.repair/`, and any Docker/compose files.
+- The verify decision uses only the build, repro, regression, impact (placeholder) and tamper checks. Hidden tests are **not** part of `verify()`. A separate `evaluate()` (evaluation mode only) runs the hidden tests after a VERIFIED result and stores them separately. This is the overfitting measurement for RQ3/RQ4.
+- **Done when:** for each of the 3 bugs: injected → FAIL; reference fix → VERIFIED (and `evaluate()` passes its hidden tests); a patch that edits a test file or a test config → REJECTED (tamper); an over-strict "fix" for BUG-TODO-001 (e.g. rejecting 200-char titles) → FAIL via the regression suite; a flaky-test scenario is handled as spec §6 says.
 
 ## M4 — Minimal LangGraph repair loop
 - LLM client + JSONL call logging + config.

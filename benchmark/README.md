@@ -75,6 +75,10 @@ never copied into a workspace or built into an image).
   tag is taken from it); `next build` must succeed; the app listens on port 3000.
 - `playwright.config.ts` with `testDir`, `baseURL` from `BASE_URL`; Vitest config
   (optional) as `vitest.config.*`.
+- **No network at build time:** only `npm ci` has network access; `npm run build`
+  runs with `--network=none` (D-014.15). Apps must not use build-time network
+  features (e.g. `next/font/google`, remote images fetched during the build);
+  use local fonts/assets. Telemetry is off (`NEXT_TELEMETRY_DISABLED=1`).
 - Dependencies are installed with `npm ci --ignore-scripts`. If an app ever needs
   install scripts, it may opt out (`Sandbox(..., ignore_scripts=False)`,
   `--allow-scripts` on the CLI); the opt-out and its reason must be recorded in

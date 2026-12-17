@@ -1,7 +1,7 @@
 # Progress (maintained by Claude Code)
 
 ## Current milestone
-M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — implemented, awaiting user confirmation
+M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — accepted (2026-12-17). M3 — planning
 
 ## Log
 <!-- After each task: date, milestone, what was done, how to verify, known issues -->
@@ -219,11 +219,11 @@ D-010.4 requires a valid benchmark bug to be latent for the regression suite (re
 ### Q12 (2026-12-17, from architect-reviewer M1) — Definition of "hidden tests fail" — RESOLVED (D-011.12)
 `validate.py` accepts a hidden suite as failing on the buggy app if **at least one** of its tests fails (and none has load errors). Alternative: **every** hidden test must fail. Today all 3 hidden tests fail for every bug, so nothing changes now. I'd keep "at least one" (a hidden suite may include a recovery/sanity test). Please confirm.
 
-### Q13 (2026-12-17) — When does a diagnosis "hit" the ground truth?
+### Q13 (2026-12-17) — When does a diagnosis "hit" the ground truth? — RESOLVED (D-014.13)
 spec §9 has file-level top-1/top-3 localization. If line-level accuracy is also reported later: does a predicted location count as correct when it overlaps any line of `line_range` (for pure deletions, the deletion site, see benchmark/README.md), or is a tolerance window (e.g. ±N lines) used? Not needed before M6.
 
-### Q14 (2026-12-17, from architect-reviewer M2) — milestones.md M1 text
+### Q14 (2026-12-17, from architect-reviewer M2) — milestones.md M1 text — RESOLVED (D-014.14)
 `docs/milestones.md` M1 still lists "Dockerfile + docker-compose.yml" in `benchmark/apps/todo`; D-012 removed them (sandbox-owned templates). Please update the M1 text.
 
-### Q15 (2026-12-17, from architect-reviewer M2) — Network during the build step
+### Q15 (2026-12-17, from architect-reviewer M2) — Network during the build step — RESOLVED (D-014.15)
 spec §7 allows network in the install phase. The image build also runs `npm run build` (app code, possibly agent-modified) with network access, because `docker build` uses the default network. Options: (a) accept (the build is part of the install phase); (b) build with `--network=none` for the build stage (BuildKit supports `RUN --network=none`), so only `npm ci` has network. I'd propose (b): a one-line change in `server.Dockerfile`, low risk for Next.js builds, closes an exfiltration path for agent-written code. Please decide.

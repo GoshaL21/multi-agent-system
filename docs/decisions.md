@@ -42,3 +42,8 @@
   4. Forbidden in workspaces/images: `bug.yaml`, **`inject.patch`** (reversing it is the reference fix), hidden tests (by name and by sha256 content), `hidden_tests/`, `.validate/`, symlinks into protected dirs. Checked before every build and every test-dir mount.
   5. Sandbox modes: `agent` (default; mounts only from inside the workspace, workspace must not be inside `benchmark/`) and `evaluation` (benchmark tooling only; may mount hidden tests read-only at run time).
   6. Cleanup: projects are named `repair-<name>-<8 hex>` and labelled `repair.sandbox=1`; teardown in `__exit__` (`down -v`, image tags removed, build cache kept); `cleanup_stale()` at every sandbox start removes labelled projects older than 2 h.
+- D-014 [chat] M2 accepted. Answers to Q13–Q15:
+  13. Diagnosis accuracy: the file level is primary (top-1/top-3). The line level is secondary: a hit if the predicted region overlaps `line_range`, reported both strictly and with a ±3-line tolerance. Needed at M6.
+  14. milestones.md M1 text updated.
+  15. Accepted: `npm run build` runs with `RUN --network=none`; only `npm ci` has network access. Also set `NEXT_TELEMETRY_DISABLED=1`. Consequence: benchmark apps must not use build-time network features (e.g. next/font/google); use local fonts. Add this to benchmark/README.md.
+  M3 scope additions are written into milestones.md (protected paths list, verify() vs evaluate() separation, over-strict-fix and flaky scenarios).

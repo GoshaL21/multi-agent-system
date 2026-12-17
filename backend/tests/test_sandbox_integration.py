@@ -12,7 +12,13 @@ import sys
 import uuid
 
 import pytest
-from repair.sandbox import ForbiddenContentError, Sandbox, cleanup_stale, create_workspace
+from repair.sandbox import (
+    ForbiddenContentError,
+    Sandbox,
+    SandboxError,
+    cleanup_stale,
+    create_workspace,
+)
 from repair.sandbox.workspace import BENCHMARK_DIR, HIDDEN_DIR, REPO_ROOT
 
 sys.path.insert(0, str(BENCHMARK_DIR / "tools"))
@@ -178,3 +184,20 @@ def test_cleanup_stale_removes_old_projects():
     # Narrow prefix: only this test's project is touched (safe next to other sandboxes).
     assert cleanup_stale(max_age_s=0, prefix="repair-stale-test-") == [project]
     assert leftovers(project) == []
+
+
+def test_build_step_has_no_network(tmp_path):
+    """Only npm ci may use the network; `npm run build` runs with --network=none (D-014.15)."""
+    workspace = create_workspace(FIXTURE_APP, tmp_path / "ws")
+    package = json.loads((workspace / "package.json").read_text())
+    probe = (
+        "node -e \"fetch('https://registry.npmjs.org')"
+        ".then(()=>process.exit(0)).catch(()=>{console.error('NO-NETWORK');process.exit(7)})\""
+    )
+    package["scripts"]["build"] = f"{probe} && next build"
+    (workspace / "package.json").write_text(json.dumps(package, indent=2))
+    with Sandbox(workspace, tmp_path / "run", name="it-no-net") as sb:
+        with pytest.raises(SandboxError, match="build of server image failed"):
+            sb.build()
+    assert "NO-NETWORK" in (tmp_path / "run" / "build-server.log").read_text()
+    assert leftovers(sb.project) == []
