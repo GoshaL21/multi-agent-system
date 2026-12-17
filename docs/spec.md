@@ -73,7 +73,7 @@ A patch is **Verified** only if all of these pass:
 2. The reproduction test now passes (it failed before the patch).
 3. The full existing regression suite passes (nothing that passed before fails now).
 4. Impact tests for affected flows pass (selected via changed files and diagnosis).
-5. Tamper check: the patch does not modify tests or test folders, test configs, `package.json`/`package-lock.json`, `next.config.*`, tsconfig/lint configs, `.repair/`, or Docker files (D-015). These paths are protected; any change to them → **Rejected**.
+5. Tamper check: the patch does not modify tests or test folders, test configs, `package.json`/`package-lock.json`, `next.config.*`, tsconfig/lint configs, `.repair/`, or Docker files (D-015). Patch paths must use the `a/` / `b/` prefixes (or `/dev/null`); any other prefix, absolute path, `..`, symlink or binary patch → **Rejected**. `.repair/` is protected at any depth (D-016). These paths are protected; any change to them → **Rejected**.
 
 Verification is real test execution, never an LLM's opinion. An LLM may only summarize results.
 
@@ -81,7 +81,7 @@ Verification is real test execution, never an LLM's opinion. An LLM may only sum
 
 **Flaky tests:** the baseline suite runs twice before any patch. A test that fails in either baseline run is marked flaky, excluded from the regression rule, and reported. After a patch, a newly failing test is re-run once; it counts as a regression only if it fails again.
 
-For evaluation, each benchmark bug also has **hidden tests** that agents never see. They measure whether "Verified" patches are truly correct (overfitting check).
+For evaluation, each benchmark bug also has **hidden tests** that agents never see. A patch counts as **correct** (ground truth) if its hidden tests pass **and** the full regression suite passes. Every bug's hidden tests must include at least one positive case (valid input still works), not only negative ones (D-017). They measure whether "Verified" patches are truly correct (overfitting check).
 
 ## 7. Sandbox safety
 
@@ -102,6 +102,7 @@ Per bug (`benchmark/bugs/<BUG-ID>/`):
 Validity requirements for every benchmark bug (checked by `benchmark/tools/validate.py`):
 - on the correct app, the regression suite, the repro test and the hidden tests all pass;
 - with the bug injected, **the existing regression suite still passes** (the bug escaped the project's own tests, as real bugs do), the repro test fails, and at least one hidden test fails;
+- the hidden tests include at least one positive case (valid or boundary input still works) that passes both with and without the bug;
 - `files`/`line_range` match the lines that the patch changes in the buggy version.
 
 This reflects the realistic setting: the system targets defects that the project's existing tests did not catch. The regression suite therefore contains no negative tests for the injected behaviours. The thesis methodology states this explicitly.

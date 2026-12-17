@@ -20,3 +20,11 @@ test("deleting the same todo twice returns 404 the second time", async ({ reques
   const again = await request.delete(`/api/todos/${created.id}`);
   expect(again.status()).toBe(404);
 });
+
+test("positive: GET on an existing todo returns 200 with the todo", async ({ request }) => {
+  const title = `Existing ${Date.now()}`;
+  const created = await (await request.post("/api/todos", { data: { title } })).json();
+  const res = await request.get(`/api/todos/${created.id}`);
+  expect(res.status()).toBe(200);
+  expect((await res.json()).title).toBe(title);
+});

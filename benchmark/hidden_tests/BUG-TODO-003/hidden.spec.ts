@@ -35,3 +35,12 @@ test("after an error, a valid title is added and the error disappears", async ({
   await expect(page.getByRole("listitem").filter({ hasText: title })).toHaveCount(1);
   await expect(page.getByTestId("form-error")).toHaveCount(0);
 });
+
+test("positive: a valid title is added without an error", async ({ page }) => {
+  const title = unique("Valid");
+  await page.goto("/");
+  await page.getByLabel("Title").fill(title);
+  await page.getByRole("button", { name: "Add" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: title })).toHaveCount(1);
+  await expect(page.getByTestId("form-error")).toHaveCount(0);
+});

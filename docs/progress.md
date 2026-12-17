@@ -1,7 +1,7 @@
 # Progress (maintained by Claude Code)
 
 ## Current milestone
-M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — accepted (2026-12-17). M3 — implemented, awaiting user confirmation
+M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — accepted (2026-12-17). M3 — accepted (2026-12-17). M4 — planning
 
 ## Log
 <!-- After each task: date, milestone, what was done, how to verify, known issues -->
@@ -213,6 +213,15 @@ After the fixes: make lint && make test → 42 passed; make test-docker → 5 pa
 - Verified by the reviewer: Done-when (lint, 93 unit, 22 Docker, validate 20/20); no test weakened; nothing touches `benchmark/hidden_tests/`; verify() is deterministic, agent-mode only, `evaluate()` not exported from the package; D-015 met; M3 carry-forward met; no scope creep.
 - After fixes: `make lint && make test` → 101 passed; `make test-docker` → 22 passed.
 
+### 2026-12-17 — M4 first commit: D-017 (Q16–Q17)
+**Done:**
+- A positive hidden case per bug (title prefix `positive:`): 001 exactly-200-char title accepted (API); 002 GET on an existing todo → 200; 003 valid title added without an error (UI). Created under the D-017 instruction (the only change to `benchmark/hidden_tests/`).
+- `validate.py`: every bug's hidden suite must contain ≥ 1 positive case, and all positive cases must pass on the correct app and with the bug. Documented in `benchmark/README.md`.
+- `evaluate()`: ground truth `correct = hidden_pass AND regression_pass` (regression from verify()'s check, D-018); the outcome uses `correct`. `evaluation.json` has `regression_pass` and `correct`.
+- The over-strict fix for BUG-TODO-001 is now `true_reject` (its positive hidden case fails and the regression fails). The reference fixes are still `true_accept` (4/4 hidden pass).
+
+**Verify:** `make lint && make test` → 102 passed; `make validate` → 26/26; `make test-docker` → 22 passed.
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 
@@ -269,11 +278,11 @@ spec §9 has file-level top-1/top-3 localization. If line-level accuracy is also
 ### Q15 (2026-12-17, from architect-reviewer M2) — Network during the build step — RESOLVED (D-014.15)
 spec §7 allows network in the install phase. The image build also runs `npm run build` (app code, possibly agent-modified) with network access, because `docker build` uses the default network. Options: (a) accept (the build is part of the install phase); (b) build with `--network=none` for the build stage (BuildKit supports `RUN --network=none`), so only `npm ci` has network. I'd propose (b): a one-line change in `server.Dockerfile`, low risk for Next.js builds, closes an exfiltration path for agent-written code. Please decide.
 
-### Q16 (2026-12-17) — Confusion matrix: what is "hidden-pass" for an over-strict fix?
+### Q16 (2026-12-17) — RESOLVED (D-017) — Confusion matrix: what is "hidden-pass" for an over-strict fix?
 The M3 over-strict fix for BUG-TODO-001 (max 199 chars) is correctly FAIL (regression), but its hidden tests pass (they only send invalid titles, which the stricter limit still rejects), so D-015.3 labels it `false_reject`. That overstates false rejects: the fix is actually wrong. Options:
 (a) ground truth "correct" = hidden tests pass **and** the full regression suite passes (excluding baseline-flaky tests) — needs no benchmark change; evaluate() would also run the regression suite;
 (b) hidden tests must also contain positive boundary cases (e.g. exactly 200 chars accepted) — changes `benchmark/hidden_tests/` (allowed only when creating bugs, so this would be a rule for future bugs plus a one-time update).
 I'd propose (a) (it uses data we already have and keeps hidden tests focused on the bug), optionally (b) for new bugs. Please decide; evaluate() stores the raw fields (verdict, hidden pass/fail counts) either way, so the outcome can be recomputed.
 
-### Q17 (2026-12-17) — Spec §6.5: diff path prefixes (from the M3 review)
+### Q17 (2026-12-17) — RESOLVED (D-017) — Spec §6.5: diff path prefixes (from the M3 review)
 Should §6.5 state that patches must use standard git path prefixes (`a/`, `b/`, `/dev/null`)? That is how M3 now behaves: other prefixes are rejected as unparseable (D-016.7), because `git apply -p1` would otherwise strip an arbitrary first component and the tamper check would see different paths than git. The M4 patch generator must produce such diffs (it will, via `file_diff`).

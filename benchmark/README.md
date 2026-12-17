@@ -51,6 +51,11 @@ On the **buggy** app:
 - the repro test fails;
 - the hidden tests fail (at least one failing test, no load/compile errors).
 
+The hidden tests must include **at least one positive case** (valid or boundary
+input still works), marked by a title starting with `positive:`. Positive cases
+pass on both the correct and the buggy app, so an over-strict fix fails them
+(D-017).
+
 Repro and hidden tests use unique titles and never count list items (the
 in-memory store is shared by parallel workers).
 

@@ -76,7 +76,8 @@ def test_reference_fix_is_verified_and_passes_hidden_tests(bug_id, tmp_path_fact
     assert len(saved["patch_sha256"]) == 64 and saved["system_commit"]
 
     evaluation = evaluate(workspace, patch, result, HIDDEN_DIR / bug_id, tmp_path / "e")
-    assert evaluation.hidden_pass and evaluation.hidden_passed == 3
+    assert evaluation.hidden_pass and evaluation.hidden_passed == 4
+    assert evaluation.regression_pass and evaluation.correct
     assert evaluation.outcome == "true_accept"
     assert (tmp_path / "e" / "evaluation.json").is_file()
 
@@ -120,9 +121,11 @@ def test_over_strict_fix_fails_via_regression_and_is_evaluated(tmp_path_factory,
     # D-015.3: FAIL with an applied, built patch is still evaluated and recorded.
     evaluation = evaluate(workspace, patch, result, HIDDEN_DIR / "BUG-TODO-001", tmp_path / "e")
     assert evaluation.verdict == "FAIL"
-    # The hidden tests for BUG-TODO-001 only send invalid titles (all still rejected by the
-    # stricter limit), so they pass: "false reject" by D-015.3's definition. See Q16.
-    assert evaluation.hidden_pass and evaluation.outcome == "false_reject"
+    # D-017: the positive hidden case (exactly 200 chars) fails, and so does the regression
+    # suite: the patch is not correct, so FAIL is a true reject.
+    assert not evaluation.hidden_pass and not evaluation.regression_pass
+    assert any(t.startswith("hidden.spec.ts > positive:") for t in evaluation.hidden_failing)
+    assert evaluation.outcome == "true_reject"
     assert json.loads((tmp_path / "e" / "evaluation.json").read_text())["verdict"] == "FAIL"
 
 

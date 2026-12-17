@@ -29,3 +29,12 @@ test("a non-string title is rejected with 400", async ({ request }) => {
   expect(res.status()).toBe(400);
   expect((await res.json()).error).toBeTruthy();
 });
+
+test("positive: a title of exactly 200 characters is accepted", async ({ request }) => {
+  const prefix = unique("Max length");
+  const title = prefix + "x".repeat(200 - prefix.length);
+  const res = await request.post("/api/todos", { data: { title } });
+  expect(res.status()).toBe(201);
+  expect((await res.json()).title).toBe(title);
+  expect(await titleExists(request, title)).toBe(true);
+});

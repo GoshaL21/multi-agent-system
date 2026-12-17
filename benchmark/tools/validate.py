@@ -6,6 +6,8 @@ Correct app (once per app): regression (Vitest + Playwright), every selected
 bug's repro test and hidden tests PASS.
 Each bug (inject.patch applied): regression PASSES, the repro test FAILS, at
 least one hidden test FAILS. A bug with zero hidden tests is invalid (D-011).
+Hidden tests must include >= 1 positive case (title starts with "positive:"),
+which passes on the correct app and with the bug (D-017).
 
 This is evaluation tooling: it uses Sandbox(mode="evaluation"), the only mode
 that may mount benchmark/hidden_tests (read-only, never copied or built into an
@@ -21,6 +23,7 @@ from inject import BUGS_DIR, bug_dir, copy_app, inject, load_bug
 from repair.sandbox import Sandbox, SandboxError, TestRun
 from repair.sandbox.workspace import HIDDEN_DIR
 
+POSITIVE_PREFIX = "positive:"  # title prefix of a positive hidden case (D-017)
 Check = tuple[str, str, bool, str]  # (variant, check, ok, detail)
 # (check name, runner, test dir or None for the app default, expectation)
 Expectation = tuple[str, str, Path | None, str]
@@ -38,6 +41,17 @@ def regression() -> list[Expectation]:
         ("regression vitest", "vitest", None, "pass"),
         ("regression e2e", "playwright", None, "pass"),
     ]
+
+
+def positive_check(variant: str, check: str, run: TestRun) -> Check:
+    """D-017: >= 1 positive hidden case, passing with and without the bug."""
+    positive = [t for t in run.tests if t.title.startswith(POSITIVE_PREFIX)]
+    ok = bool(positive) and all(t.status == "passed" for t in positive)
+    passed = sum(t.status == "passed" for t in positive)
+    detail = f"positive cases {passed}/{len(positive)} passed"
+    label = f"{check} positive cases pass"
+    print(f"  {'OK  ' if ok else 'FAIL'} {label}: {detail}", flush=True)
+    return (variant, label, ok, detail)
 
 
 def run_variant(name: str, workspace: Path, run_dir: Path, expectations: list[Expectation]):
@@ -66,6 +80,8 @@ def run_variant(name: str, workspace: Path, run_dir: Path, expectations: list[Ex
                 label = f"{check} should {expect}"
                 checks.append((name, label, ok, detail))
                 print(f"  {'OK  ' if ok else 'FAIL'} {label}: {detail}", flush=True)
+                if "hidden" in check:
+                    checks.append(positive_check(name, check, run))
         except SandboxError as e:
             checks.append((name, "sandbox", False, str(e)))
             print(f"  FAIL sandbox: {e}", flush=True)

@@ -68,11 +68,14 @@ class EvaluationResult(BaseModel):
     hidden_failed: int
     hidden_pass: bool
     hidden_failing: list[str] = Field(default_factory=list)
+    regression_pass: bool  # from verify()'s regression check (flaky rule applied)
+    correct: bool  # ground truth (spec §6, D-017): hidden_pass and regression_pass
     outcome: Outcome
     sandbox_json: str
 
 
-def outcome(verdict: Verdict, hidden_pass: bool) -> Outcome:
+def outcome(verdict: Verdict, correct: bool) -> Outcome:
+    """RQ4 confusion matrix: the verdict against ground-truth correctness."""
     if verdict == "VERIFIED":
-        return "true_accept" if hidden_pass else "false_accept"
-    return "false_reject" if hidden_pass else "true_reject"
+        return "true_accept" if correct else "false_accept"
+    return "false_reject" if correct else "true_reject"

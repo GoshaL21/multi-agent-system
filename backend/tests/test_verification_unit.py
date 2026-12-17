@@ -21,7 +21,7 @@ from repair.verification import (
 )
 from repair.verification.baseline import summarize_suite
 from repair.verification.evaluate import EvaluationError, evaluate
-from repair.verification.models import VerificationResult, outcome
+from repair.verification.models import CheckResult, VerificationResult, outcome
 from repair.verification.verify import failing_stable
 
 TODO_APP = BENCHMARK_DIR / "apps" / "todo"
@@ -304,6 +304,7 @@ def evaluable_result(patch: str, **overrides) -> VerificationResult:
         "system_commit": "x",
         "applied": True,
         "built": True,
+        "checks": [CheckResult(name="regression", status="pass")],
     }
     return VerificationResult(**{**fields, **overrides})
 
@@ -315,6 +316,11 @@ NOT_EVALUABLE = [{"verdict": "REJECTED"}, {"built": False}, {"applied": False}]
 def test_evaluate_refuses_rejected_and_unbuilt(workspace, tmp_path, overrides):
     with pytest.raises(EvaluationError, match="not evaluable"):
         evaluate(workspace, "", evaluable_result("", **overrides), tmp_path, tmp_path / "e")
+
+
+def test_evaluate_refuses_without_regression_result(workspace, tmp_path):
+    with pytest.raises(EvaluationError, match="regression"):
+        evaluate(workspace, "", evaluable_result("", checks=[]), tmp_path, tmp_path / "e")
 
 
 def test_evaluate_refuses_a_different_patch(workspace, tmp_path):
