@@ -17,3 +17,13 @@
   7. Budget in `config/budget.yaml`, set from M4 pilot runs, identical for both variants.
   8. Playwright runs in its own container on the internal network.
   M0 plan approved as proposed, plus a GitHub remote and push (see milestones M0).
+- D-009 [chat] M0 accepted. Answers to Q9–Q10:
+  9. Accepted as proposed. Raw runs (`experiments/runs/`) stay out of git. Each final experiment commits `experiments/results/<experiment-id>/` with config.yaml (model, budget, variants, seeds, git commit hash), runs.csv (one row per variant×bug×seed), metrics.md/csv, and manifest.json (sha256 of the raw-run archive). The raw archive (`<experiment-id>.tar.zst`) is attached to a GitHub Release tagged `exp-<experiment-id>`. Pilot/dev runs are not committed.
+  10. Yes: the architect owns all of CLAUDE.md except the "Commands" section, plus docs/spec.md and docs/milestones.md. Claude Code proposes changes via docs/progress.md.
+- D-010 [code] M1 implementation details that M2/M3 rely on:
+  1. Compose service for the app is `server`, not `app`/`web`: those are HSTS-preloaded TLDs, so Chromium and Firefox force HTTPS for `http://app:3000` / `http://web:3000` (ERR_SSL_PROTOCOL_ERROR). Benchmark apps (and the sandbox for real repos) must use a non-TLD hostname.
+  2. Playwright config reads `testDir` from `PW_TEST_DIR` (default `./e2e`). This is how extra suites (`.repair/repro/`, hidden tests) are run with the app's own settings; the config is a protected path, so agents cannot change it.
+  3. The app's form error is located by `data-testid="form-error"`: Next.js renders its own `role="alert"` route announcer, so `getByRole("alert")` is ambiguous.
+  4. Valid benchmark bug = latent for the regression suite: regression passes with the bug injected; repro and hidden tests fail. Enforced by `benchmark/tools/validate.py`.
+  5. Vitest 5 writes the JSON report to a file by default; tools pass `--outputFile=/dev/stdout`.
+  6. TypeScript 5.9.3 (TS 7 support in Next 16 unconfirmed).

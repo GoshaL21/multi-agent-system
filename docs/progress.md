@@ -1,7 +1,7 @@
 # Progress (maintained by Claude Code)
 
 ## Current milestone
-M0 — implemented, awaiting user confirmation
+M0 — accepted (2026-12-17). M1 — implemented, awaiting user confirmation
 
 ## Log
 <!-- After each task: date, milestone, what was done, how to verify, known issues -->
@@ -42,6 +42,60 @@ Warnings:
 Spec questions for the architect: see Q9, Q10 below.
 ```
 
+### 2026-12-17 — M1: first benchmark app + 3 bugs
+**Done:**
+- `benchmark/apps/todo`: Next.js 16.5 App Router + React 19 + TypeScript 5.9 (TS 7 not used, see D-010.6). In-memory store on `globalThis`; API `GET/POST /api/todos`, `GET/PATCH/DELETE /api/todos/[id]` (400 + `{error}` for invalid input, 404 for unknown id); one client page with an add form (no client-side validation), toggle, delete, error shown in `data-testid="form-error"`.
+- Docker: `Dockerfile` (standalone build, non-root `node`), `Dockerfile.tests` (Playwright v1.66.0 image, non-root `pwuser`, runs Vitest + Playwright), `docker-compose.yml` (`server` + `tests` profile, CPU/RAM limits, `internal: true` network, no published ports, healthcheck).
+- Regression tests (all pass on the correct app and with each bug injected): Vitest 10 tests on route handlers, Playwright 6 UI tests. Includes positive boundary tests: exact 200-char title, whitespace trimming, unicode/emoji title.
+- Bugs (each a different operator; all `files`/`line_range` refer to the buggy version):
+  | Bug | Operator | Category | Oracle |
+  |---|---|---|---|
+  | BUG-TODO-001 | remove-validation (POST title) | missing-validation | implicit |
+  | BUG-TODO-002 | wrong-status-code (shared `notFound()` → 500) | wrong-status-code | implicit |
+  | BUG-TODO-003 | ignore-error-response (add form ignores `res.ok`) | frontend-backend-error-mismatch | contract |
+  Each has `bug.yaml` (incl. `symptom_report`, `oracle`), `inject.patch`, `repro.spec.ts`; hidden tests (3 per bug, different from the repro) in `benchmark/hidden_tests/<BUG-ID>/`. "No item created" is checked by unique title.
+- `benchmark/tools/inject.py`, `benchmark/tools/validate.py` (correct app: regression + all repro + all hidden pass; each bug: regression pass, repro fails, hidden fail; JSON reporters, load errors don't count as failures). `benchmark/README.md` documents bug.yaml (incl. `oracle`) and operators.
+- 18 fast pytest tests for the tools (bug.yaml completeness, injection leaves original untouched, `line_range` lies on changed lines of the patch for every bug, result parsing). `make validate` added. PyYAML added as a dependency.
+- Implementation findings logged as D-010 (service name `server` because `app`/`web` are HSTS-preloaded TLDs; `PW_TEST_DIR` hook; `form-error` test id; Vitest JSON to stdout).
+
+**Verify:** `make lint && make test` (19 passed) and `make validate` → `20/20 checks passed for BUG-TODO-001, BUG-TODO-002, BUG-TODO-003` (~2 min, Docker must be running).
+
+**Known issues:**
+- `validate.py` runs bugs sequentially; each variant rebuilds images (Docker layer cache keeps it ~30 s per variant).
+- During development a hidden test for BUG-TODO-003 failed under the bug only because of a timing race (the failed request cleared the input after the test typed into it). Fixed by waiting for the error message first; the test now fails deterministically under the bug and passes on the correct app.
+- Methodology note (for the thesis): by design (D-010.4) the regression suite has **no negative POST tests and no 404 tests**, otherwise the bugs would not be latent. "Regression passes" therefore says nothing about input handling on the bugged paths; that is what repro and hidden tests measure.
+- Rule for M2/M3: `validate.py` copies hidden tests into its *temporary* app copy (`.validate/`), and they end up in its Docker images. That is fine for evaluation tooling only. Agent run workspaces and images must never contain hidden tests or `bug.yaml`.
+- The empty-row assertion added to the BUG-TODO-003 hidden test passes on the correct app; under the bug that test already fails at the preceding error-message assertion, so the empty-row assertion itself is not exercised by the buggy version.
+
+**Architect-reviewer report (2026-12-17), and what was done about it:**
+```
+REVIEW: M1 (first benchmark app + 3 bugs) — PASS WITH WARNINGS
+
+Done-when check: make lint && make test → 17 passed; make validate → 20/20 checks passed
+(correct app: vitest 10/10, e2e 6/6, repro 1/1 and hidden 3/3 per bug; each bug: regression
+10/10 + 6/6, repro 0/1, hidden 0/3). Original app unchanged after validate; no leftover containers.
+User requirements 1–6: all met (file/line references checked). D-010 matches the code.
+spec.md / milestones.md untouched.
+
+Violations (must fix):
+- None.
+
+Warnings:
+1. validate.py puts hidden tests into the temp copy and its Docker build contexts; M2/M3 must not
+   reuse this for agent workspaces. → Recorded as a rule under "Known issues" above.
+2. BUG-TODO-003 hidden test: "adds nothing to the list" check by prefix passes trivially under the
+   bug (the junk row has no title). → Fixed: also asserts no row with an empty title.
+3. line_range verified automatically only for BUG-TODO-002. → Fixed: parametrized test checks every
+   bug's line_range against the patch's changed lines.
+4. Unused validateTitle import left in buggy BUG-TODO-001 is a localization hint. → Fixed: the patch
+   also removes the import; line_range updated to [15, 15]. Re-validated 20/20.
+5. Regression suite has no negative POST tests (intentional) — state it in the methodology.
+   → Recorded under "Known issues" above.
+6. Work not committed yet. → Committed and pushed after this review.
+
+Spec questions for the architect: see Q11, Q12.
+```
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 
@@ -76,9 +130,15 @@ This needs the Diagnosis agent to output a **ranked list** of files, not a singl
 ### Q8 — Where Playwright runs (M1/M2) — RESOLVED (D-008.8)
 With the run network `internal: true`, the browser must reach the app. Proposal: Playwright runs in its own container (official `mcr.microsoft.com/playwright` image) on the same internal network; tests target `http://app:3000`. Hidden tests run the same way.
 
-### Q9 (2026-12-17, from architect-reviewer M0) — Where do final experiment artifacts live?
+### Q9 (2026-12-17, from architect-reviewer M0) — Where do final experiment artifacts live? — RESOLVED (D-009.9)
 `experiments/runs/` (run state, patches, LLM JSONL logs) is gitignored, so thesis numbers would have no tracked source.
 **Proposal:** keep raw runs ignored; commit `experiments/results/<experiment-id>/` with the config used, the per-run CSV, the metrics table, and a checksum/manifest of the archived raw runs (archive stored outside git, e.g. a release asset).
 
-### Q10 (2026-12-17, from architect-reviewer M0) — Ownership of CLAUDE.md outside "Commands"
+### Q10 (2026-12-17, from architect-reviewer M0) — Ownership of CLAUDE.md outside "Commands" — RESOLVED (D-009.10)
 D-008.1 changed the CLAUDE.md "Stack" section. Proposal: state in decisions.md that the architect (via the user) owns every CLAUDE.md section except "Commands", so the history is clear.
+
+### Q11 (2026-12-17, from architect-reviewer M1) — Make "latent bug" official?
+D-010.4 requires a valid benchmark bug to be latent for the regression suite (regression passes with the bug injected). spec §8 / M1 don't say so. Should it be added to spec §8?
+
+### Q12 (2026-12-17, from architect-reviewer M1) — Definition of "hidden tests fail"
+`validate.py` accepts a hidden suite as failing on the buggy app if **at least one** of its tests fails (and none has load errors). Alternative: **every** hidden test must fail. Today all 3 hidden tests fail for every bug, so nothing changes now. I'd keep "at least one" (a hidden suite may include a recovery/sanity test). Please confirm.

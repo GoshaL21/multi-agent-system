@@ -1,4 +1,4 @@
-.PHONY: install lint format test
+.PHONY: install lint format test validate
 
 install:
 	uv sync
@@ -13,3 +13,7 @@ format:
 
 test:
 	uv run pytest
+
+# Slow: builds and runs every benchmark bug in Docker.
+validate:
+	uv run python benchmark/tools/validate.py

@@ -37,7 +37,10 @@ Full spec: `docs/spec.md`. Work plan: `docs/milestones.md`. Read both before any
 - `make install` — `uv sync` (creates `.venv`, installs dev deps)
 - `make lint` — `ruff check .` + `ruff format --check .`
 - `make format` — auto-fix lint issues and format
-- `make test` — `pytest` (tests in `backend/tests/`)
+- `make test` — `pytest` (tests in `backend/tests/` and `benchmark/tools/`; fast, no Docker)
+- `make validate` — `benchmark/tools/validate.py`: builds each app/bug in Docker and checks regression/repro/hidden tests (needs Docker running, ~2 min)
+- `uv run python benchmark/tools/inject.py <BUG-ID> <workdir>` — copy an app and inject a bug
+- In `benchmark/apps/<app>/`: `docker compose --profile tests build`, `docker compose up -d --wait server`, `docker compose run --rm tests npx playwright test` / `npx vitest run`
 
 ## Secrets
 

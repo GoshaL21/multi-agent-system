@@ -1,0 +1,18 @@
+id: BUG-TODO-003
+app: todo
+mutation_operator: ignore-error-response
+category: frontend-backend-error-mismatch
+oracle: contract
+description: >
+  The add-todo form handler no longer checks res.ok. When the API rejects the
+  title with HTTP 400, the error body is appended to the list as if it were a
+  todo, and no error message is shown.
+expected_behavior: >
+  When the API rejects a new todo, the page shows the server's error message
+  (data-testid="form-error") and does not add anything to the list.
+symptom_report: >
+  On the todo page, if I click "Add" with an empty title, nothing tells me what
+  went wrong: no error message appears and an empty row shows up in the list.
+files:
+  - app/page.tsx
+line_range: [35, 36]

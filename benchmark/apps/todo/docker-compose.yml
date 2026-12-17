@@ -1,0 +1,33 @@
+# Run phase: both services sit on an internal network (no internet, no published ports).
+# Dependencies are installed at image build time.
+services:
+  # Not "app"/"web": those are HSTS-preloaded TLDs, so browsers force HTTPS for them.
+  server:
+    build: .
+    networks: [run]
+    cpus: 1.0
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/todos').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile.tests
+    profiles: [tests]
+    environment:
+      BASE_URL: http://server:3000
+    networks: [run]
+    cpus: 2.0
+    mem_limit: 2g
+    shm_size: 1gb
+    depends_on:
+      server:
+        condition: service_healthy
+
+networks:
+  run:
+    internal: true

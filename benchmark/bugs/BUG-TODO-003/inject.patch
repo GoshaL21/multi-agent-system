@@ -1,0 +1,15 @@
+diff --git a/app/page.tsx b/app/page.tsx
+index 4fab724..092e3d6 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -33,10 +33,6 @@ export default function Home() {
+       headers: { "Content-Type": "application/json" },
+       body: JSON.stringify({ title }),
+     });
+-    if (!res.ok) {
+-      setError(await errorMessage(res));
+-      return;
+-    }
+     const todo: Todo = await res.json();
+     setTodos((prev) => [...prev, todo]);
+     setTitle("");

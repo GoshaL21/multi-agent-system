@@ -1,0 +1,63 @@
+# Benchmark (Part A: controlled bugs)
+
+Correct Next.js apps plus bugs injected as patches (spec §8). Tools in `tools/`
+are evaluation infrastructure. They may read everything here; **agents never
+see `hidden_tests/` or `bugs/*/bug.yaml`** (spec §7).
+
+```
+apps/<app>/                 correct app + its regression tests (Vitest, Playwright)
+bugs/<BUG-ID>/bug.yaml      ground truth (hidden from agents)
+bugs/<BUG-ID>/inject.patch  applying it to apps/<app> creates the bug; reversing it is the reference fix
+bugs/<BUG-ID>/repro.spec.ts reference reproduction test (agent-visible in repair-only mode)
+hidden_tests/<BUG-ID>/      evaluation-only tests, different from the repro test
+tools/inject.py             inject.py <BUG-ID> <workdir>: copy the app, apply the patch
+tools/validate.py           check every bug (see below)
+```
+
+## bug.yaml
+
+| Field | Meaning |
+|---|---|
+| `id` | `BUG-<APP>-NNN` |
+| `app` | directory name in `apps/` |
+| `mutation_operator` | operator used to create the bug (table below) |
+| `category` | IHE sub-class from spec §2: `missing-validation`, `unhandled-exception`, `wrong-status-code`, `missing-error-message`, `frontend-backend-error-mismatch` |
+| `oracle` | which oracle reveals the bug (spec §3): `implicit` (5xx, uncaught exception, crash, blank page, hang) or `contract` (invalid input must give 4xx **and** a visible error message; no crash/5xx needed to be wrong). Used to split detection results by oracle type. |
+| `description` | what the mutation does (ground truth, hidden) |
+| `expected_behavior` | correct behaviour (hidden) |
+| `symptom_report` | user-style description of the observable symptom only: no file, line or cause. The only part of `bug.yaml` passed to agents (repair-only mode). |
+| `files` | files changed by the patch, relative to the app root |
+| `line_range` | `[start, end]` in `files[0]`, **in the buggy (injected) version**. Used for diagnosis accuracy. |
+
+## Mutation operators
+
+| Operator | Mutation |
+|---|---|
+| `remove-validation` | delete an input validation check |
+| `wrong-status-code` | change a 4xx status to a wrong one (e.g. 404 → 500) |
+| `ignore-error-response` | remove a frontend check of `res.ok`, so error responses are treated as success |
+| `remove-try-catch` | remove error handling around code that can throw on bad input |
+| `remove-null-check` | remove a null/undefined guard |
+
+## Rules for a valid bug (checked by `validate.py`)
+
+On the **correct** app: regression suite, repro test and hidden tests all pass.
+On the **buggy** app:
+- the regression suite still passes (the bug is latent for the existing tests);
+- the repro test fails;
+- the hidden tests fail (at least one failing test, no load/compile errors).
+
+Repro and hidden tests use unique titles and never count list items (the
+in-memory store is shared by parallel workers).
+
+## Running
+
+```
+make validate                                     # all bugs, in Docker (~2 min for 3 bugs)
+uv run python benchmark/tools/validate.py BUG-TODO-001
+uv run python benchmark/tools/inject.py BUG-TODO-001 /tmp/work
+```
+
+Each app has `docker-compose.yml` with a `server` service (the app) and a
+`tests` service (Playwright image, runs Vitest and Playwright), both on an
+internal network. Playwright's `testDir` can be overridden with `PW_TEST_DIR`.

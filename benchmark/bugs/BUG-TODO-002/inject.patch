@@ -1,0 +1,13 @@
+diff --git a/lib/http.ts b/lib/http.ts
+index 4d8cf7e..60da061 100644
+--- a/lib/http.ts
++++ b/lib/http.ts
+@@ -3,7 +3,7 @@ export function jsonError(message: string, status: number): Response {
+ }
+ 
+ export function notFound(): Response {
+-  return jsonError("Todo not found", 404);
++  return jsonError("Todo not found", 500);
+ }
+ 
+ // Returns the parsed body if it is a JSON object, otherwise null.

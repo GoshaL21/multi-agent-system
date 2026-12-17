@@ -1,0 +1,23 @@
+diff --git a/app/api/todos/route.ts b/app/api/todos/route.ts
+index 1b126fb..3131f7c 100644
+--- a/app/api/todos/route.ts
++++ b/app/api/todos/route.ts
+@@ -1,6 +1,5 @@
+ import { jsonError, readJsonObject } from "../../../lib/http";
+ import { createTodo, listTodos } from "../../../lib/store";
+-import { validateTitle } from "../../../lib/validate";
+ 
+ export const dynamic = "force-dynamic";
+ 
+@@ -13,10 +12,6 @@ export async function POST(req: Request) {
+   if (!body) {
+     return jsonError("Request body must be a JSON object", 400);
+   }
+-  const result = validateTitle(body.title);
+-  if (!result.ok) {
+-    return jsonError(result.error, 400);
+-  }
+-  const todo = createTodo(result.title);
++  const todo = createTodo((body.title as string).trim());
+   return Response.json(todo, { status: 201 });
+ }
