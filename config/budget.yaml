@@ -1,0 +1,10 @@
+# Per-bug repair budget (spec §9, D-019). Pilot values: fixed after the M4 pilot
+# (recorded in docs/decisions.md), then never changed between variants.
+max_attempts: 3
+max_tokens: 400000            # prompt + completion tokens, cached included (D-019.5)
+max_wall_time_s: 1800         # whole run incl. baseline and verification
+max_changed_files: 3          # more -> REJECTED for that attempt (D-019.6)
+max_tool_calls_per_attempt: 25
+
+# Spend cap over all runs in experiments/runs/ (D-019.2): no new run starts past it.
+pilot_cap_usd: 20

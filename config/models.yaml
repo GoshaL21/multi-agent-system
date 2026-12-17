@@ -1,0 +1,12 @@
+# Model profiles (D-019.3): exact OpenRouter slug + pinned provider, no fallbacks.
+# Selected with --model <profile>; LLM_MODEL in .env names the default profile.
+# Prices (USD per 1M tokens, OpenRouter endpoint list, 2026-12-17) are notes only:
+# the cost of each call is taken from OpenRouter's usage.cost.
+dev:
+  slug: qwen/qwen3-coder-30b-a3b-instruct
+  provider: {order: [siliconflow/fp8], allow_fallbacks: false}   # $0.07 in / $0.28 out
+  params: {temperature: 0.2, max_tokens: 4096}
+candidate:
+  slug: anthropic/claude-sonnet-5.5
+  provider: {order: [anthropic], allow_fallbacks: false}          # $2 in / $10 out
+  params: {temperature: 0.2, max_tokens: 4096}

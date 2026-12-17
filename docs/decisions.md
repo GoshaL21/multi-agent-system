@@ -64,3 +64,11 @@
   16. Both changes. (a) Ground-truth correctness = hidden tests pass AND the full regression suite passes (with the flaky rule). (b) Every bug's hidden tests must contain at least one positive case (valid/boundary input still accepted), so the hidden suite also catches over-strict fixes on its own. Add a positive case to BUG-TODO-001..003, add the rule to validate.py and the spec §8 validity list. The confusion matrix uses definition (a).
   17. Yes, spec §6.5 now states the diff-prefix rule.
 - D-018 [code] D-017 implementation: positive hidden cases are marked by a `positive:` title prefix (validate.py finds them in the report). `evaluate()` takes the regression half of ground truth from verify()'s regression check (real execution, flaky rule and re-run already applied) instead of running the suite again; it refuses if verify() did not measure regression.
+- D-019 [chat] M4 plan approved with:
+  1. Edit tools (edit_file/create_file) + an orchestrator-built diff are approved instead of raw diffs. The single-agent baseline (M7) must use exactly the same tools.
+  2. Pilot cap of $20 enforced in code: the runner sums usage.cost from llm_calls.jsonl across a pilot and refuses to start a new run past the cap.
+  3. Reproducibility: pin the exact OpenRouter model slug and pin the provider (`provider: {order: [...], allow_fallbacks: false}`), especially for open-weight models served by several providers with different quantization. Record the slug, provider and request params in config.json.
+  4. "Seed" means the repetition index; API seeds are best-effort and are not relied on. Say so in the run docs.
+  5. max_tokens counts prompt + completion tokens (cached tokens included, not discounted).
+  6. Exceeding max_changed_files → REJECTED for that attempt (counts as an attempt), with a message in the feedback.
+  7. ERROR (infrastructure) runs are excluded from metrics and reported separately; a run that ends in ERROR may be re-run once.

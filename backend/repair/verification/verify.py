@@ -10,7 +10,7 @@ from pathlib import Path
 from repair.sandbox import ForbiddenContentError, Sandbox, SandboxError, TestRun, create_workspace
 
 from .common import run_suite, system_commit
-from .models import Baseline, CheckResult, TamperFinding, VerificationResult
+from .models import Baseline, CheckResult, TamperFinding, TestFailure, VerificationResult
 from .patch import PatchError, apply_patch, parse_patch, sha256
 from .tamper import check_tamper
 
@@ -19,6 +19,32 @@ def failing_stable(run: TestRun, stable: list[str]) -> list[str]:
     """Stable baseline tests that did not pass in this run (missing counts as failing)."""
     passed = {t.id for t in run.tests if t.status == "passed"}
     return [t for t in stable if t not in passed]
+
+
+BUILD_LOG_TAIL = 80
+SERVER_LOG_TAIL = 50
+
+
+def failures(suite: str, run: TestRun, ids: list[str]) -> list[TestFailure]:
+    """Failing tests among ids (missing tests are reported as not run)."""
+    by_id = {t.id: t for t in run.tests}
+    out = []
+    for test_id in ids:
+        test = by_id.get(test_id)
+        if test is None:
+            out.append(TestFailure(suite=suite, id=test_id, message="test did not run"))
+        elif test.status != "passed":
+            out.append(TestFailure(suite=suite, id=test_id, message=test.error or test.status))
+    return out
+
+
+def build_log_tail(sandbox_dir: Path, error: str) -> str:
+    """Tail of the build log that failed (or the error itself if there is none)."""
+    for service in ("server", "tests"):
+        log = sandbox_dir / f"build-{service}.log"
+        if log.is_file() and "ERROR" in log.read_text():
+            return "\n".join(log.read_text().splitlines()[-BUILD_LOG_TAIL:])
+    return error[-4000:]
 
 
 def _finish(result: VerificationResult, run_dir: Path) -> VerificationResult:
@@ -84,6 +110,7 @@ def verify(
             return _finish(result, run_dir)
         except SandboxError as e:
             checks.append(CheckResult(name="build", status="fail", detail=str(e)[:2000]))
+            result.build_log_tail = build_log_tail(run_dir / "sandbox", str(e))
             return _finish(result, run_dir)
         result.built = True
         checks.append(CheckResult(name="build", status="pass"))
@@ -91,6 +118,11 @@ def verify(
         try:
             # 4. Repro tests must now pass.
             repro = sb.run_playwright("repro", repro_copy)
+            result.failures += failures("repro", repro, [t.id for t in repro.tests])
+            if repro.load_errors:
+                result.failures.append(
+                    TestFailure(suite="repro", id="(load)", message="; ".join(repro.load_errors))
+                )
             checks.append(
                 CheckResult(
                     name="repro",
@@ -107,6 +139,7 @@ def verify(
                     rerun = run_suite(sb, suite, f"{suite}-rerun")
                     still = set(failing_stable(rerun, base.stable))
                     result.regressions += [t for t in failing if t in still]
+                    result.failures += failures(suite, rerun, [t for t in failing if t in still])
                     result.recovered_on_rerun += [t for t in failing if t not in still]
             detail = (
                 f"regressions={result.regressions}"
@@ -120,6 +153,7 @@ def verify(
         except SandboxError as e:
             checks.append(CheckResult(name="regression", status="fail", detail=str(e)))
 
+    result.server_log_tail = sb.result.server_log[-SERVER_LOG_TAIL:]
     # 6. Impact tests: placeholder until M6 (does not affect the verdict).
     checks.append(CheckResult(name="impact", status="skipped", detail="placeholder (M6)"))
     result.times = {

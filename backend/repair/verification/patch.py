@@ -171,3 +171,48 @@ def file_diff(path: str, before: str, after: str) -> str:
         )
     )
     return f"diff --git a/{path} b/{path}\n{text}" if text else ""
+
+
+def workspace_diff(original: Path, changed: Path, paths: list[str]) -> str:
+    """Git-style patch turning `original` into `changed` for the given relative paths.
+
+    Built with `git diff --no-index` (handles new/deleted files and missing final
+    newlines); headers use the a/ and b/ prefixes the tamper check requires.
+    """
+    patches = []
+    with tempfile.TemporaryDirectory(prefix="diff-") as tmp:
+        root = Path(tmp)
+        for rel in sorted(set(paths)):
+            for side, base in (("a", original), ("b", changed)):
+                src = base / rel
+                if src.is_file():
+                    dest = root / side / rel
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(src.read_bytes())
+            old = f"a/{rel}" if (root / "a" / rel).is_file() else "/dev/null"
+            new = f"b/{rel}" if (root / "b" / rel).is_file() else "/dev/null"
+            if old == new == "/dev/null":
+                continue
+            proc = subprocess.run(
+                [
+                    "git",
+                    "diff",
+                    "--no-index",
+                    "--no-color",
+                    "--src-prefix=",
+                    "--dst-prefix=",
+                    "--",
+                    old,
+                    new,
+                ],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                env={**os.environ, "GIT_CEILING_DIRECTORIES": str(root.parent)},
+            )
+            if proc.returncode not in (0, 1):
+                raise PatchError(f"git diff failed for {rel}: {proc.stderr.strip()}")
+            # For added/deleted files git names both sides after the existing one.
+            first, _, rest = proc.stdout.partition("\n")
+            patches.append(f"diff --git a/{rel} b/{rel}\n{rest}" if first else "")
+    return "".join(patches)

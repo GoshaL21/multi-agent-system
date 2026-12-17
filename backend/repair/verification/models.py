@@ -31,8 +31,17 @@ class Baseline(BaseModel):
     sandbox_json: str
 
 
+class TestFailure(BaseModel):
+    """A failing visible test (repro or regression) with its error message, for feedback."""
+
+    __test__ = False
+    suite: str  # "repro", "unit", "e2e"
+    id: str
+    message: str = ""
+
+
 class CheckResult(BaseModel):
-    name: Literal["tamper", "apply", "build", "repro", "regression", "impact"]
+    name: Literal["changed_files", "tamper", "apply", "build", "repro", "regression", "impact"]
     status: CheckStatus
     detail: str = ""
 
@@ -47,6 +56,9 @@ class VerificationResult(BaseModel):
     regressions: list[str] = Field(default_factory=list)  # failed twice after the patch
     recovered_on_rerun: list[str] = Field(default_factory=list)  # failed once, passed on rerun
     flaky_excluded: list[str] = Field(default_factory=list)  # from the baseline
+    failures: list[TestFailure] = Field(default_factory=list)  # repro + regression failures
+    build_log_tail: str = ""  # last lines of the failing image build
+    server_log_tail: list[str] = Field(default_factory=list)
     applied: bool = False
     built: bool = False
     times: dict[str, float] = Field(default_factory=dict)
