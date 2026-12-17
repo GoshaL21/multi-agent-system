@@ -6,13 +6,13 @@ Copies benchmark/apps/<app> (app taken from the bug's bug.yaml) into <workdir>
 and applies the bug's inject.patch there. The original app is never modified.
 """
 
-import os
-import subprocess
 import sys
 from pathlib import Path
 
 import yaml
 from repair.sandbox import create_workspace
+from repair.verification.patch import PatchError
+from repair.verification.patch import apply_patch as apply_text
 
 BENCHMARK_DIR = Path(__file__).resolve().parents[1]
 APPS_DIR = BENCHMARK_DIR / "apps"
@@ -40,20 +40,11 @@ def copy_app(app: str, workdir: Path) -> None:
 
 
 def apply_patch(patch: Path, workdir: Path) -> None:
-    """Apply a unified diff (a/ b/ prefixes) to workdir."""
-    # Stop git from finding an enclosing repository: inside one, `git apply`
-    # resolves paths against that repository's root instead of the cwd.
-    env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(workdir.resolve().parent)}
-    for args in (["--check"], []):
-        result = subprocess.run(
-            ["git", "apply", *args, str(patch.resolve())],
-            cwd=workdir,
-            env=env,
-            capture_output=True,
-            text=True,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(f"git apply {patch} failed: {result.stderr.strip()}")
+    """Apply a patch file to workdir (one implementation: repair.verification.patch)."""
+    try:
+        apply_text(patch.read_text(), workdir)
+    except PatchError as e:
+        raise RuntimeError(f"{patch}: {e}") from e
 
 
 def inject(bug_id: str, workdir: Path) -> dict:

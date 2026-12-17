@@ -73,7 +73,7 @@ A patch is **Verified** only if all of these pass:
 2. The reproduction test now passes (it failed before the patch).
 3. The full existing regression suite passes (nothing that passed before fails now).
 4. Impact tests for affected flows pass (selected via changed files and diagnosis).
-5. Tamper check: the patch does not modify tests, test configs, `package.json` scripts, or lint/tsconfig strictness, and does not delete assertions. These paths are protected; any change to them → **Rejected**.
+5. Tamper check: the patch does not modify tests or test folders, test configs, `package.json`/`package-lock.json`, `next.config.*`, tsconfig/lint configs, `.repair/`, or Docker files (D-015). These paths are protected; any change to them → **Rejected**.
 
 Verification is real test execution, never an LLM's opinion. An LLM may only summarize results.
 

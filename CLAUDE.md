@@ -40,7 +40,7 @@ Full spec: `docs/spec.md`. Work plan: `docs/milestones.md`. Read both before any
 - `make test` — `pytest -m "not docker"` (tests in `backend/tests/` and `benchmark/tools/`; fast, no Docker)
 - `make validate` — `benchmark/tools/validate.py`: builds each app/bug in Docker and checks regression/repro/hidden tests (needs Docker running, ~2 min)
 - `uv run python benchmark/tools/inject.py <BUG-ID> <workdir>` — copy an app and inject a bug
-- `make test-docker` — sandbox integration tests (Docker, ~1 min)
+- `make test-docker` — sandbox + verification integration tests (Docker, ~5 min warm)
 - `make sandbox-test APP=benchmark/apps/todo` — run an app's own suites in the sandbox (`python -m repair.sandbox <app-dir>`)
 
 ## Secrets

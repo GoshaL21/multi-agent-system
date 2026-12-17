@@ -1,7 +1,7 @@
 # Progress (maintained by Claude Code)
 
 ## Current milestone
-M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — accepted (2026-12-17). M3 — planning
+M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — accepted (2026-12-17). M3 — implemented, awaiting user confirmation
 
 ## Log
 <!-- After each task: date, milestone, what was done, how to verify, known issues -->
@@ -172,6 +172,47 @@ Spec questions for the architect: see Q14, Q15.
 ```
 After the fixes: make lint && make test → 42 passed; make test-docker → 5 passed; make validate → 20/20.
 
+### 2026-12-17 — M3: Verification Engine
+**Done:**
+- First M3 commit (D-014.15): `npm run build` runs with `RUN --network=none` (only `npm ci` has network), `NEXT_TELEMETRY_DISABLED=1` everywhere, integration test proving the build has no network, note in `benchmark/README.md`.
+- `backend/repair/verification/` (deterministic, no LLM):
+  - `patch.py`: parse git/plain unified diffs (renames, new/deleted files, modes, binary), `apply_patch` (git apply, checked first), `reverse_patch` (reference fix = reverse of `inject.patch`), `file_diff`, `sha256`.
+  - `tamper.py`: protected paths per spec §6.5 + D-015 (test files/folders, playwright/vitest/jest configs, package.json + package-lock.json, next.config.*, tsconfig*, lint configs, `.repair/`, `.repair.yml`, Docker/compose files); also symlinks, binary changes, unsafe paths, unparseable patches.
+  - `baseline.py`: build once, each suite run twice, repro once; stable / flaky per test; refuses if the repro passes or a suite doesn't load.
+  - `verify.py`: tamper → apply (fresh copy) → build/start → repro → regression (one suite re-run on new failures) → impact (placeholder). Writes `verification.json` with verdict, checks, regressions, recovered-on-rerun, flaky excluded, changed files, times, **patch sha256 and system git commit** (D-015.4).
+  - `evaluate.py` (evaluation mode only): hidden tests for VERIFIED and FAIL verdicts whose patch applied and built (D-015.3); refuses REJECTED / unbuilt / different patch (sha256). Writes `evaluation.json` with the verdict, hidden results and the confusion-matrix outcome.
+- Fixture app `backend/tests/fixtures/flaky-app/` (deterministic request counters) for the flaky rule.
+- Tests: 51 new unit tests (tamper rules, patch utilities incl. reversing all 3 inject patches, flaky/regression rules, confusion matrix, verify/evaluate paths that stop before Docker); 16 Docker integration tests (+1 sandbox test for the build network):
+  | Scenario | Result |
+  |---|---|
+  | each bug, no patch (injected) | FAIL (repro fails, regression passes) |
+  | each bug, reference fix | VERIFIED; evaluate(): 3/3 hidden pass, `true_accept` |
+  | each bug, patch deleting an assertion in `e2e/todos.spec.ts` | REJECTED |
+  | each bug, patch adding `testIgnore` to `playwright.config.ts` | REJECTED |
+  | BUG-TODO-001 over-strict fix (max 199 chars) | FAIL via regression (the 200-char tests in Vitest and e2e); evaluate() recorded: hidden 3/3 pass → `false_reject` (see Q16) |
+  | flaky-app baseline | alternating test marked flaky, ping stable |
+  | flaky-app: fix + ping fails only on first request | VERIFIED, ping in `recovered_on_rerun`, alternate in `flaky_excluded` |
+  | flaky-app: fix + ping always fails | FAIL, regression = ping |
+- Implementation details logged as D-016.
+
+**Verify:**
+- `make lint && make test` → 101 passed.
+- `make test-docker` → 22 passed (~5 min warm).
+- `make validate` → 20/20.
+
+**Known issues / notes:**
+- `make test-docker` now takes ~5 min (each scenario builds an image; build layers are cached).
+- For M4 (carried forward from M2): agent tools may use `verify()` only, never `evaluate()` or a sandbox `mode` (D-012.1, D-016.2); add a test there.
+- Repro tests run once after the patch (no re-run): spec §6 defines the re-run only for regressions. A flaky repro test would make verify FAIL.
+
+**Architect-reviewer (M3) — first run: FAIL (1 violation); fixed:**
+- Violation: tamper bypass via non-standard diff prefixes. `git apply -p1` strips any first path component, but the parser only stripped `a/`/`b/`, so `--- z/.repair/repro/evil.ts` passed the tamper check and was written into `.repair/` (or crashed `verify()` on the repro copy).
+  Fix: file headers must use `a/`, `b/` or `/dev/null` (anything else → unparseable → REJECTED); the `.repair` rule matches at any folder level; `verify()` rejects a patch if `.repair/` exists in the copy after applying (defence in depth). Unit tests for both.
+- Warning (fixed): test setup files outside test folders (`vitest.setup.*`, `playwright.setup.*`, `jest.setup.*`, `global-setup.*`/`global-teardown.*`) are now protected.
+- Warnings (kept, documented): repro runs once with no re-run (spec §6 re-runs only regressions); whole-suite re-run (D-016.3); spec/decisions edits are the architect's (authorship not visible in git).
+- Verified by the reviewer: Done-when (lint, 93 unit, 22 Docker, validate 20/20); no test weakened; nothing touches `benchmark/hidden_tests/`; verify() is deterministic, agent-mode only, `evaluate()` not exported from the package; D-015 met; M3 carry-forward met; no scope creep.
+- After fixes: `make lint && make test` → 101 passed; `make test-docker` → 22 passed.
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 
@@ -227,3 +268,12 @@ spec §9 has file-level top-1/top-3 localization. If line-level accuracy is also
 
 ### Q15 (2026-12-17, from architect-reviewer M2) — Network during the build step — RESOLVED (D-014.15)
 spec §7 allows network in the install phase. The image build also runs `npm run build` (app code, possibly agent-modified) with network access, because `docker build` uses the default network. Options: (a) accept (the build is part of the install phase); (b) build with `--network=none` for the build stage (BuildKit supports `RUN --network=none`), so only `npm ci` has network. I'd propose (b): a one-line change in `server.Dockerfile`, low risk for Next.js builds, closes an exfiltration path for agent-written code. Please decide.
+
+### Q16 (2026-12-17) — Confusion matrix: what is "hidden-pass" for an over-strict fix?
+The M3 over-strict fix for BUG-TODO-001 (max 199 chars) is correctly FAIL (regression), but its hidden tests pass (they only send invalid titles, which the stricter limit still rejects), so D-015.3 labels it `false_reject`. That overstates false rejects: the fix is actually wrong. Options:
+(a) ground truth "correct" = hidden tests pass **and** the full regression suite passes (excluding baseline-flaky tests) — needs no benchmark change; evaluate() would also run the regression suite;
+(b) hidden tests must also contain positive boundary cases (e.g. exactly 200 chars accepted) — changes `benchmark/hidden_tests/` (allowed only when creating bugs, so this would be a rule for future bugs plus a one-time update).
+I'd propose (a) (it uses data we already have and keeps hidden tests focused on the bug), optionally (b) for new bugs. Please decide; evaluate() stores the raw fields (verdict, hidden pass/fail counts) either way, so the outcome can be recomputed.
+
+### Q17 (2026-12-17) — Spec §6.5: diff path prefixes (from the M3 review)
+Should §6.5 state that patches must use standard git path prefixes (`a/`, `b/`, `/dev/null`)? That is how M3 now behaves: other prefixes are rejected as unparseable (D-016.7), because `git apply -p1` would otherwise strip an arbitrary first component and the tamper check would see different paths than git. The M4 patch generator must produce such diffs (it will, via `file_diff`).
