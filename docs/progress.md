@@ -20,6 +20,28 @@ M0 — implemented, awaiting user confirmation
 
 **Known issues:** none. No runtime dependencies yet (LangGraph, FastAPI, Pydantic are added in the milestones that need them).
 
+**Architect-reviewer report (2026-12-17):**
+```
+REVIEW: M0 (repo skeleton) — PASS WITH WARNINGS
+
+Done-when check: `make lint && make test` → ruff "All checks passed!", "9 files already formatted";
+pytest 1 passed (Python 3.12.16). Push: `git ls-remote origin main` = 0062e57 = local HEAD; tree clean.
+
+Violations (must fix):
+- None found.
+
+Warnings:
+1. Can't verify from git history who edited spec.md / milestones.md / CLAUDE.md "Stack" (first commit).
+   Content matches D-008. → Clarification [code]: Claude Code edited only the CLAUDE.md "Commands"
+   section; the "Stack" line and spec/milestones were already updated by the architect/user before that.
+2. Reviewer's context had an older CLAUDE.md; committed file has "Commands" filled in. No repo issue.
+3. `experiments/runs/` is gitignored (LLM logs, run outputs) → decide where final experiment
+   artifacts live for reproducibility (see Q9).
+4. `.claude/agents/architect-reviewer.md` committed — process tooling, not scope creep.
+
+Spec questions for the architect: see Q9, Q10 below.
+```
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 
@@ -53,3 +75,10 @@ This needs the Diagnosis agent to output a **ranked list** of files, not a singl
 
 ### Q8 — Where Playwright runs (M1/M2) — RESOLVED (D-008.8)
 With the run network `internal: true`, the browser must reach the app. Proposal: Playwright runs in its own container (official `mcr.microsoft.com/playwright` image) on the same internal network; tests target `http://app:3000`. Hidden tests run the same way.
+
+### Q9 (2026-12-17, from architect-reviewer M0) — Where do final experiment artifacts live?
+`experiments/runs/` (run state, patches, LLM JSONL logs) is gitignored, so thesis numbers would have no tracked source.
+**Proposal:** keep raw runs ignored; commit `experiments/results/<experiment-id>/` with the config used, the per-run CSV, the metrics table, and a checksum/manifest of the archived raw runs (archive stored outside git, e.g. a release asset).
+
+### Q10 (2026-12-17, from architect-reviewer M0) — Ownership of CLAUDE.md outside "Commands"
+D-008.1 changed the CLAUDE.md "Stack" section. Proposal: state in decisions.md that the architect (via the user) owns every CLAUDE.md section except "Commands", so the history is clear.
