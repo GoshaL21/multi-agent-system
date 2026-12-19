@@ -1,0 +1,22 @@
+id: BUG-AUTH-006
+app: auth
+mutation_operator: remove-error-message
+category: missing-error-message
+oracle: contract
+difficulty: hard
+description: >
+  The reason a new password is rejected is lost on both sides. The API answers an
+  invalid new password with the generic "Invalid request", and the profile page
+  shows the fixed text "Could not change the password" instead of the server's
+  message. Fixing one side alone still shows no useful message.
+expected_behavior: >
+  An invalid new password gives HTTP 400 with the specific message (e.g.
+  "Password must be at least 8 characters"), and the profile page shows the
+  server's message (data-testid="password-error").
+symptom_report: >
+  When I try to set a new password that is too short, the profile page only says
+  "Could not change the password". It doesn't say what's wrong with it.
+files:
+  - app/api/me/route.ts
+  - app/profile/page.tsx
+line_range: [35, 35]

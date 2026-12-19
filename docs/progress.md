@@ -282,6 +282,22 @@ After the fixes: make lint && make test → 42 passed; make test-docker → 5 pa
 
 **Notes:** M7a progress: 11/40 bugs (todo 3, booking 8). 2-file bugs so far: 1 of the required 5.
 
+### 2026-12-19 — M7a step 2: `auth` app (6 bugs)
+**Done:**
+- `benchmark/apps/auth`: register / log in / log out / profile (rename, change password); in-memory users and sessions (HttpOnly cookie), scrypt hashes. Regression: 13 Vitest (route handlers; positive boundaries: 8- and 72-char passwords, 50-char name, trimming) + 7 Playwright.
+  | Bug | Operator | Category | Oracle | Difficulty | Where |
+  |---|---|---|---|---|---|
+  | 001 | remove-validation | missing-validation | contract | easy | email format check |
+  | 002 | weaken-validation | missing-validation | contract | medium | email no longer lower-cased → case-variant duplicates, login fails |
+  | 003 | remove-try-catch | unhandled-exception | implicit | easy | JSON body parsing → 500 on malformed bodies |
+  | 004 | wrong-status-code | wrong-status-code | contract | medium | wrong current password 403 → 401, the UI treats it as an expired session |
+  | 005 | ignore-error-response | frontend-backend-error-mismatch | contract | medium | profile page ignores the 401 of GET /api/me |
+  | 006 | remove-error-message | missing-error-message | contract | hard | **2 files**: API "Invalid request" + UI fixed text |
+
+**Verify:** `make sandbox-test APP=benchmark/apps/auth` → 13 + 7 pass; `validate.py --app auth` → 52/54 on the first run; the 2 failures were BUG-AUTH-003's tests (Playwright re-encodes a string `data` as JSON, so the "malformed" body was valid JSON). Fixed by sending raw bytes (`Buffer.from`); `validate.py BUG-AUTH-003` → 10/10. BUG-AUTH-006: both one-file partial fixes still fail hidden tests. `make test` → 196 passed.
+
+**Notes:** M7a progress: 17/40 bugs. 2-file bugs: 2 of 5.
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 

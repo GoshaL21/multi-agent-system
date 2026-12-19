@@ -1,0 +1,22 @@
+diff --git a/lib/http.ts b/lib/http.ts
+index 03ebf99..3af499f 100644
+--- a/lib/http.ts
++++ b/lib/http.ts
+@@ -4,13 +4,9 @@ export function jsonError(message: string, status: number): Response {
+ 
+ // Returns the parsed body if it is a JSON object, otherwise null.
+ export async function readJsonObject(req: Request): Promise<Record<string, unknown> | null> {
+-  try {
+-    const value: unknown = await req.json();
+-    if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+-      return value as Record<string, unknown>;
+-    }
+-    return null;
+-  } catch {
+-    return null;
++  const value: unknown = await req.json();
++  if (value !== null && typeof value === "object" && !Array.isArray(value)) {
++    return value as Record<string, unknown>;
+   }
++  return null;
+ }

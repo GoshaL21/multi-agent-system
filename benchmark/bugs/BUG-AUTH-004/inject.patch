@@ -1,0 +1,13 @@
+diff --git a/app/api/me/route.ts b/app/api/me/route.ts
+index 09439a6..1ba5990 100644
+--- a/app/api/me/route.ts
++++ b/app/api/me/route.ts
+@@ -27,7 +27,7 @@ export async function PATCH(req: Request) {
+   if ("newPassword" in body) {
+     const current = typeof body.currentPassword === "string" ? body.currentPassword : "";
+     if (!verifyPassword(user.id, current)) {
+-      return jsonError("Current password is incorrect", 403);
++      return jsonError("Current password is incorrect", 401);
+     }
+ 
+     const password = checkPassword(body.newPassword);

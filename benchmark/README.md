@@ -72,6 +72,7 @@ in-memory store is shared by parallel workers).
 |---|---|---|
 | `todo` | in memory | 3 |
 | `booking` | PostgreSQL (`.repair.yml`: `database: postgres`) | 8 |
+| `auth` | in memory (users, sessions in an HttpOnly cookie, scrypt) | 6 |
 
 **PostgreSQL apps** (D-022): `.repair.yml` with `database: postgres` makes the
 sandbox add its own `db` service (`backend/repair/sandbox/docker/compose.db.yml`:

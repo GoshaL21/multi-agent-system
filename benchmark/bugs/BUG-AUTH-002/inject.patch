@@ -1,0 +1,13 @@
+diff --git a/lib/validate.ts b/lib/validate.ts
+index 7768f08..675d14d 100644
+--- a/lib/validate.ts
++++ b/lib/validate.ts
+@@ -11,7 +11,7 @@ function fail(error: string): { ok: false; error: string } {
+ }
+ 
+ export function normalizeEmail(value: unknown): string {
+-  return typeof value === "string" ? value.trim().toLowerCase() : "";
++  return typeof value === "string" ? value.trim() : "";
+ }
+ 
+ export function checkName(value: unknown): Result<string> {

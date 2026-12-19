@@ -1,0 +1,19 @@
+id: BUG-AUTH-003
+app: auth
+mutation_operator: remove-try-catch
+category: unhandled-exception
+oracle: implicit
+difficulty: easy
+description: >
+  Reading the JSON request body no longer catches parse errors. A malformed or
+  empty body makes req.json() throw a SyntaxError and every JSON endpoint answers
+  HTTP 500.
+expected_behavior: >
+  A body that is not valid JSON is rejected with HTTP 400 and "Request body must be
+  a JSON object" on every endpoint (register, login, profile update).
+symptom_report: >
+  Our mobile app had a bug and sent a broken JSON body to the login endpoint.
+  Instead of a 400 error, the server returned 500 Internal Server Error.
+files:
+  - lib/http.ts
+line_range: [6, 9]

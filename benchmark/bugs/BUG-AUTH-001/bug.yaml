@@ -1,0 +1,19 @@
+id: BUG-AUTH-001
+app: auth
+mutation_operator: remove-validation
+category: missing-validation
+oracle: contract
+difficulty: easy
+description: >
+  Registration no longer checks the email format. Any string, including an empty
+  one, is accepted and an account is created with it (HTTP 201).
+expected_behavior: >
+  An email that is not a valid address (empty, no @, no domain, containing spaces)
+  is rejected with HTTP 400 and "Enter a valid email address"; the form shows the
+  message and no account is created.
+symptom_report: >
+  I noticed I could create an account with the email "not-an-email". The sign-up
+  went through without any complaint. Shouldn't the address be checked?
+files:
+  - lib/validate.ts
+line_range: [41, 42]

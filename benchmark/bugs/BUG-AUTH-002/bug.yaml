@@ -1,0 +1,22 @@
+id: BUG-AUTH-002
+app: auth
+mutation_operator: weaken-validation
+category: missing-validation
+oracle: contract
+difficulty: medium
+description: >
+  Email normalisation only trims and no longer lower-cases. Addresses that differ
+  only in case count as different accounts, so a duplicate can be registered, and
+  logging in with another capitalisation fails.
+expected_behavior: >
+  Emails are compared case-insensitively: they are stored in lower case,
+  registering a case variant of an existing email gives HTTP 409, and login works
+  with any capitalisation.
+symptom_report: >
+  I registered as Anna.Nowak@Example.com. When I log in with
+  anna.nowak@example.com it says "Invalid email or password", although the
+  password is right. The site also let me register again with the lower-case
+  address, as if it were a different person.
+files:
+  - lib/validate.ts
+line_range: [14, 14]

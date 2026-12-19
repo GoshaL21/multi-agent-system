@@ -1,0 +1,16 @@
+diff --git a/app/profile/page.tsx b/app/profile/page.tsx
+index 51110ac..3628441 100644
+--- a/app/profile/page.tsx
++++ b/app/profile/page.tsx
+@@ -21,11 +21,6 @@ export default function ProfilePage() {
+ 
+   useEffect(() => {
+     fetch("/api/me").then(async (res) => {
+-      if (!res.ok) {
+-        setUser(null);
+-        setLoaded(true);
+-        return;
+-      }
+       const me: User = await res.json();
+       setUser(me);
+       setName(me.name);
