@@ -1,10 +1,10 @@
 diff --git a/app/api/me/route.ts b/app/api/me/route.ts
-index 09439a6..343fd76 100644
+index 83a98e0..b5d3edf 100644
 --- a/app/api/me/route.ts
 +++ b/app/api/me/route.ts
 @@ -32,7 +32,7 @@ export async function PATCH(req: Request) {
  
-     const password = checkPassword(body.newPassword);
+     const password = checkNewPassword(body.newPassword, current);
      if (!password.ok) {
 -      return jsonError(password.error, 400);
 +      return jsonError("Invalid request", 400);

@@ -24,25 +24,32 @@ async function changePassword(page: Page, current: string, next: string) {
   await page.getByRole("button", { name: "Change password" }).click();
 }
 
-test("login works with a different capitalisation", async ({ request }) => {
-  const email = uniqueEmail("Mixed.Case");
-  expect((await register(request, email, "mixed-password")).status()).toBe(201);
-  const res = await request.post("/api/login", {
-    data: { email: email.toLowerCase(), password: "mixed-password" },
+test("a 7-character new password is rejected and the old one still works", async ({ request }) => {
+  const email = uniqueEmail("seven");
+  await register(request, email, "first-password");
+  const res = await request.patch("/api/me", {
+    data: { currentPassword: "first-password", newPassword: "1234567" },
+  });
+  expect(res.status()).toBe(400);
+  expect((await res.json()).error).toBe("Password must be at least 8 characters");
+  const login = await request.post("/api/login", { data: { email, password: "first-password" } });
+  expect(login.status()).toBe(200);
+});
+
+test("the profile page explains a too-short new password", async ({ page }) => {
+  await registerViaForm(page, uniqueEmail("form"), "first-password");
+  await changePassword(page, "first-password", "cat");
+  await expect(page.getByTestId("password-error")).toHaveText("Password must be at least 8 characters");
+  await expect(page.getByTestId("password-notice")).toHaveCount(0);
+});
+
+test("positive: an 8-character new password is accepted", async ({ request }) => {
+  const email = uniqueEmail("eight");
+  await register(request, email, "first-password");
+  const res = await request.patch("/api/me", {
+    data: { currentPassword: "first-password", newPassword: "8chars!!" },
   });
   expect(res.status()).toBe(200);
-});
-
-test("emails are stored in lower case", async ({ request }) => {
-  const email = uniqueEmail("UPPER");
-  const res = await register(request, email.toUpperCase());
-  expect(res.status()).toBe(201);
-  expect((await res.json()).email).toBe(email.toLowerCase());
-});
-
-test("positive: login with the exact registered email works", async ({ request }) => {
-  const email = uniqueEmail("exact");
-  await register(request, email, "exact-password");
-  const res = await request.post("/api/login", { data: { email, password: "exact-password" } });
-  expect(res.status()).toBe(200);
+  const login = await request.post("/api/login", { data: { email, password: "8chars!!" } });
+  expect(login.status()).toBe(200);
 });

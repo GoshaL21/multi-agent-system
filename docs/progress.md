@@ -1,7 +1,7 @@
 # Progress (maintained by Claude Code)
 
 ## Current milestone
-M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — accepted (2026-12-17). M3 — accepted (2026-12-17). M4 — accepted as pipeline-complete (2026-12-19, D-021.Q20). **M4-pilot: pending API key** (real-model pilot + budget calibration, D-019/D-020). M7a (benchmark expansion) — 40 bugs validated and reviewed (2026-12-19); **follow-ups from the D-022 [chat] answers to Q21–Q24 pending** (DB network split, `locations`/`shape` in bug.yaml, replace AUTH-002). Then M5a.
+M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — accepted (2026-12-17). M3 — accepted (2026-12-17). M4 — accepted as pipeline-complete (2026-12-19, D-021.Q20). **M4-pilot: pending API key** (real-model pilot + budget calibration, D-019/D-020). M7a (benchmark expansion) — 40 bugs validated and reviewed (2026-12-19); **follow-ups from the D-023 answers to Q21–Q24 pending** (DB network split, `locations`/`shape` in bug.yaml, replace AUTH-002). Then M5a.
 
 ## Log
 <!-- After each task: date, milestone, what was done, how to verify, known issues -->
@@ -405,6 +405,18 @@ After the fixes: make lint && make test → 42 passed; make test-docker → 5 pa
 >
 > **Spec questions:** Q21–Q24 (below).
 
+### 2026-12-19 — D-023 follow-up 1: BUG-AUTH-002 replaced (D-023.24)
+**Done:**
+- The old AUTH-002 (email lowercasing dropped) is out of class (D-023.24). The new AUTH-002 is weaken-validation / missing-validation, oracle contract, difficulty medium.
+  - **Bug:** the new-password check on the profile page accepts any non-empty password (`length < 8` becomes `length === 0`). Sign-up still enforces 8 characters.
+  - **Hidden tests:** a 7-character new password is rejected and the old password still works; the profile page shows the message; *positive:* an 8-character new password is accepted and works for login.
+- **App change:** a separate `checkNewPassword(value, current)` in `apps/auth/lib/validate.ts`, appended so no lines shift. It has the same length rules plus "must differ from the current password". Without a separate check, a weakened length check would also break the registration regression test ("rejects a 7-character password").
+  - New regression test: "refuses the current password as the new one". It checks the status only, because the message is replaced by BUG-AUTH-006.
+  - The AUTH-001/004/006 patches were regenerated (their context included the changed call). Their changed lines and line ranges are the same.
+- Operator counts are unchanged (weaken-validation 5).
+
+**Verify:** `validate.py --app auth` → 54/54; auth Vitest 14 passed; `make test` → 266 passed.
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 
@@ -479,13 +491,13 @@ D-019.2 says "across a pilot". The code sums `usage.cost` over **all** runs in `
 ### Q20 (2026-12-19, from architect-reviewer M4) — RESOLVED (D-021.Q20) — M4 Done-when under D-020
 Is "runs end-to-end on all 3 bugs" for closing M4 met by: fake LLM + real Docker baseline/verify on all 3 bugs (now one parametrized test), with the real-model run in M4-pilot?
 
-### Q21 (2026-12-19, from architect-reviewer M7a) — RESOLVED (D-022 [chat].21) — Can repro tests reach the database?
+### Q21 (2026-12-19, from architect-reviewer M7a) — RESOLVED (D-023.21) — Can repro tests reach the database?
 In the run phase the `tests` container shares the internal `run` network with `server` and `db`, so a test can connect to `db:5432` with the known test credentials. From M5 on, agents write repro tests, and such a test could seed or change DB state directly. Spec §7 allows "app ↔ DB" but says nothing about tests ↔ DB. Proposal: before M5, put `db` on a second internal network shared only with `server`. This is a small change in `compose.db.yml`.
 
-### Q22 (2026-12-19, from architect-reviewer M7a) — RESOLVED (D-022 [chat].22) — Location ground truth for 2-file bugs
+### Q22 (2026-12-19, from architect-reviewer M7a) — RESOLVED (D-023.22) — Location ground truth for 2-file bugs
 `line_range` covers only `files[0]`. Should `bug.yaml` give a file and line range for every file? And does a diagnosis count as a top-k hit (D-014.13) if it names any one of the files, or only if it names all of them? Proposal: a hit means any listed file, with the region inside that file's range. Add `line_ranges` per file before M5a.
 
-### Q23 (2026-12-19, from architect-reviewer M7a) — RESOLVED (D-022 [chat].23) — Near-duplicate patches across apps
+### Q23 (2026-12-19, from architect-reviewer M7a) — RESOLVED (D-023.23) — Near-duplicate patches across apps
 D-021.1 limits overlap only within an app. Across apps some patches have the same shape:
 - removed `if (!x) return notFound()`: TODO-004, EXPENSES-004, BLOG-004, BOOKING-004
 - removed `if (!res.ok)` handling: TODO-003, AUTH-005, EXPENSES-006, SHOP-007
@@ -493,7 +505,7 @@ D-021.1 limits overlap only within an app. Across apps some patches have the sam
 
 Is it enough to report this as a threat to validity (next to D-021.6), or should there be a cap per operator shape? Proposal: report it as a threat to validity and break results down per operator.
 
-### Q24 (2026-12-19, from architect-reviewer M7a) — RESOLVED (D-022 [chat].24) — Are AUTH-002 and AUTH-004 inside the IHE class?
+### Q24 (2026-12-19, from architect-reviewer M7a) — RESOLVED (D-023.24) — Are AUTH-002 and AUTH-004 inside the IHE class?
 - AUTH-002 drops email lowercasing (case-variant duplicate accounts). This is normalisation of input, not a rejected value.
 - AUTH-004 answers 401 instead of 403: both are 4xx, while spec §2 says "500 instead of 400/404/422".
 

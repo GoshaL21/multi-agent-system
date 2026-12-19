@@ -1,13 +1,13 @@
 diff --git a/lib/validate.ts b/lib/validate.ts
-index 7768f08..675d14d 100644
+index 8647fbe..991c1dd 100644
 --- a/lib/validate.ts
 +++ b/lib/validate.ts
-@@ -11,7 +11,7 @@ function fail(error: string): { ok: false; error: string } {
- }
- 
- export function normalizeEmail(value: unknown): string {
--  return typeof value === "string" ? value.trim().toLowerCase() : "";
-+  return typeof value === "string" ? value.trim() : "";
- }
- 
- export function checkName(value: unknown): Result<string> {
+@@ -56,7 +56,7 @@ export function validateRegistration(body: Record<string, unknown>): Result<Regi
+ // A new password (profile page): the same length rules as at sign-up, and it must
+ // differ from the current one.
+ export function checkNewPassword(value: unknown, current: string): Result<string> {
+-  if (typeof value !== "string" || value.length < MIN_PASSWORD) {
++  if (typeof value !== "string" || value.length === 0) {
+     return fail(`Password must be at least ${MIN_PASSWORD} characters`);
+   }
+   if (value.length > MAX_PASSWORD) {

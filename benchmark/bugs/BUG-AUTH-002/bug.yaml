@@ -5,18 +5,18 @@ category: missing-validation
 oracle: contract
 difficulty: medium
 description: >
-  Email normalisation only trims and no longer lower-cases. Addresses that differ
-  only in case count as different accounts, so a duplicate can be registered, and
-  logging in with another capitalisation fails.
+  The new-password check on the profile page only rejects an empty password
+  instead of one shorter than 8 characters. Sign-up still enforces the minimum,
+  so the rule holds there but can be bypassed by changing the password later.
 expected_behavior: >
-  Emails are compared case-insensitively: they are stored in lower case,
-  registering a case variant of an existing email gives HTTP 409, and login works
-  with any capitalisation.
+  Changing the password (PATCH /api/me with newPassword) rejects a new password
+  shorter than 8 characters with HTTP 400 and "Password must be at least 8
+  characters", shown on the profile page (data-testid="password-error"); the old
+  password keeps working. 8 to 72 characters are accepted.
 symptom_report: >
-  I registered as Anna.Nowak@Example.com. When I log in with
-  anna.nowak@example.com it says "Invalid email or password", although the
-  password is right. The site also let me register again with the lower-case
-  address, as if it were a different person.
+  When I signed up, the site told me the password needs at least 8 characters.
+  But on my profile page I could change my password to "cat" and it just said
+  "Password changed".
 files:
   - lib/validate.ts
-line_range: [14, 14]
+line_range: [59, 59]

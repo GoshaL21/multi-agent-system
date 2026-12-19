@@ -120,4 +120,12 @@ describe("profile", () => {
     const old = await login(json("/login", { email: "pw@example.com", password: "old-password" }));
     expect(old.status).toBe(401);
   });
+
+  it("refuses the current password as the new one", async () => {
+    const { cookie } = await signUp("same@example.com", "S", "same-password");
+    const res = await updateMe(
+      json("/me", { currentPassword: "same-password", newPassword: "same-password" }, cookie, "PATCH"),
+    );
+    expect(res.status).toBe(400); // the message itself is BUG-AUTH-006's hidden-test territory
+  });
 });

@@ -1,5 +1,5 @@
 diff --git a/lib/validate.ts b/lib/validate.ts
-index 7768f08..a7e089e 100644
+index 8647fbe..58bbc8d 100644
 --- a/lib/validate.ts
 +++ b/lib/validate.ts
 @@ -39,9 +39,6 @@ export type Registration = { email: string; name: string; password: string };

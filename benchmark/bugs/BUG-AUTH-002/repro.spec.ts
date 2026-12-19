@@ -24,9 +24,10 @@ async function changePassword(page: Page, current: string, next: string) {
   await page.getByRole("button", { name: "Change password" }).click();
 }
 
-test("a case variant of a registered email is a duplicate", async ({ request }) => {
-  const email = uniqueEmail("case");
-  expect((await register(request, email)).status()).toBe(201);
-  const res = await register(request, email.toUpperCase());
-  expect(res.status()).toBe(409);
+test("a 3-character new password is rejected", async ({ request }) => {
+  await register(request, uniqueEmail("short"), "first-password");
+  const res = await request.patch("/api/me", {
+    data: { currentPassword: "first-password", newPassword: "cat" },
+  });
+  expect(res.status()).toBe(400);
 });

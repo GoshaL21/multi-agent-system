@@ -52,3 +52,18 @@ export function validateRegistration(body: Record<string, unknown>): Result<Regi
   }
   return { ok: true, value: { email, name: name.value, password: password.value } };
 }
+
+// A new password (profile page): the same length rules as at sign-up, and it must
+// differ from the current one.
+export function checkNewPassword(value: unknown, current: string): Result<string> {
+  if (typeof value !== "string" || value.length < MIN_PASSWORD) {
+    return fail(`Password must be at least ${MIN_PASSWORD} characters`);
+  }
+  if (value.length > MAX_PASSWORD) {
+    return fail(`Password must be at most ${MAX_PASSWORD} characters`);
+  }
+  if (value === current) {
+    return fail("The new password must be different from the current one");
+  }
+  return { ok: true, value };
+}

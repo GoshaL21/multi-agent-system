@@ -1,7 +1,7 @@
 import { jsonError, readJsonObject } from "../../../lib/http";
 import { sessionToken } from "../../../lib/session";
 import { sessionUser, updateName, updatePassword, verifyPassword } from "../../../lib/users";
-import { checkName, checkPassword } from "../../../lib/validate";
+import { checkName, checkNewPassword } from "../../../lib/validate";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +30,7 @@ export async function PATCH(req: Request) {
       return jsonError("Current password is incorrect", 403);
     }
 
-    const password = checkPassword(body.newPassword);
+    const password = checkNewPassword(body.newPassword, current);
     if (!password.ok) {
       return jsonError(password.error, 400);
     }
