@@ -431,6 +431,15 @@ After the fixes: make lint && make test → 42 passed; make test-docker → 5 pa
 
 **Verify:** `make lint && make test` → 266 passed. A wrong range (SHOP-001 second file set to 20-21) is reported by `location_errors`.
 
+### 2026-12-19 — D-023 follow-up 3: separate database network (D-023.21)
+**Done:**
+- `compose.db.yml`: `db` is only on a new internal network `data`. `server` is on `run` and `data`. `tests` stays on `run`, so tests and agent-written repro tests reach the app over HTTP only, and cannot even resolve `db`.
+- Docker test `test_booking_app_with_postgres`: db is attached only to `<project>_data`, which is internal. In a tests container, `getent hosts server` succeeds and `getent hosts db` fails. No leftovers after teardown.
+- Unit test `test_db_is_on_its_own_internal_network` checks the compose files.
+- README PostgreSQL notes updated.
+
+**Verify:** `pytest -m docker backend/tests/test_sandbox_integration.py -k booking` → 1 passed; `make lint && make test` → 267 passed.
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 

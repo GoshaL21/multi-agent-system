@@ -102,8 +102,9 @@ in-memory store is shared by parallel workers).
 
 **PostgreSQL apps** (D-022): `.repair.yml` with `database: postgres` makes the
 sandbox add its own `db` service (`backend/repair/sandbox/docker/compose.db.yml`:
-pinned `postgres:17.12-alpine`, tmpfs data, same internal network, non-root,
-read-only) and set `DATABASE_URL` for the server. Every sandbox starts with an
+pinned `postgres:17.12-alpine`, tmpfs data, non-root, read-only, on its own
+internal network shared only with the server, D-023.21: tests reach the app over
+HTTP only, never the database) and set `DATABASE_URL` for the server. Every sandbox starts with an
 empty database. The app creates its schema once at server start
 (`instrumentation.ts`, under an advisory lock; D-021.5), never lazily per request.
 Unit tests of such an app test plain modules only; database behaviour is covered

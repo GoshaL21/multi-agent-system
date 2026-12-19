@@ -7,6 +7,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+import yaml
 from repair.sandbox import (
     ForbiddenContentError,
     Sandbox,
@@ -16,7 +17,13 @@ from repair.sandbox import (
     create_workspace,
 )
 from repair.sandbox.results import parse_playwright_report, parse_trace, parse_vitest_report
-from repair.sandbox.sandbox import COMPOSE_DB_FILE, app_database, npm_ci_seconds, playwright_version
+from repair.sandbox.sandbox import (
+    COMPOSE_DB_FILE,
+    COMPOSE_FILE,
+    app_database,
+    npm_ci_seconds,
+    playwright_version,
+)
 from repair.sandbox.workspace import BENCHMARK_DIR, BUGS_DIR, HIDDEN_DIR, check_mount
 
 TODO_APP = BENCHMARK_DIR / "apps" / "todo"
@@ -346,3 +353,14 @@ def test_compose_adds_the_db_file_only_for_a_database_app(workspace, tmp_path, m
     Sandbox(booking, tmp_path / "db")._compose(["ps"], 10)
     assert str(COMPOSE_DB_FILE) not in calls[0]
     assert calls[1][calls[1].index(str(COMPOSE_DB_FILE)) - 1] == "-f"
+
+
+def test_db_is_on_its_own_internal_network():
+    """D-023.21: the database shares a network with the app only, never with tests."""
+    db = yaml.safe_load(COMPOSE_DB_FILE.read_text())
+    base = yaml.safe_load(COMPOSE_FILE.read_text())
+    assert db["services"]["db"]["networks"] == ["data"]
+    assert db["networks"]["data"]["internal"] is True
+    assert "data" in db["services"]["server"]["networks"]
+    assert base["services"]["tests"]["networks"] == ["run"]
+    assert "data" not in base["networks"]

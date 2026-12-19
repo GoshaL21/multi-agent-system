@@ -1,7 +1,10 @@
 # Optional PostgreSQL service (D-022), added to compose.yml by the sandbox when the
 # app's .repair.yml says `database: postgres` (.repair.yml is a protected path).
-# Same internal network as the app (no internet, no published ports), no volume:
-# the data directory is a tmpfs, so every sandbox starts with an empty database.
+# The database sits on its own internal network `data`, shared only with the app
+# (D-023.21): the tests container (and agent-written repro tests) stays on `run`
+# and reaches the app over HTTP only, never the database. No internet, no
+# published ports, no volume: the data directory is a tmpfs, so every sandbox
+# starts with an empty database.
 # Runs as the image's postgres user (uid 70) without root, so the entrypoint
 # never needs chown/setuid capabilities. Credentials are sandbox-only test values.
 services:
@@ -24,7 +27,7 @@ services:
     cpus: 1.0
     mem_limit: 512m
     pids_limit: 128
-    networks: [run]
+    networks: [data]
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "test", "-d", "test"]
       interval: 1s
@@ -34,6 +37,13 @@ services:
   server:
     environment:
       DATABASE_URL: postgres://test:test@db:5432/test
+    networks: [run, data]
     depends_on:
       db:
         condition: service_healthy
+
+networks:
+  data:
+    internal: true
+    labels:
+      repair.sandbox: "1"

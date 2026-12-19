@@ -88,8 +88,12 @@ def test_todo_with_bug_001(tmp_path):
         assert host["Memory"] == 512 * 1024 * 1024
         assert host["CapDrop"] == ["ALL"]
         assert "no-new-privileges:true" in host["SecurityOpt"]
-        network = next(iter(info["NetworkSettings"]["Networks"]))
-        assert json.loads(docker("network", "inspect", network))[0]["Internal"] is True
+        networks = list(info["NetworkSettings"]["Networks"])
+        assert networks == [f"{sb.project}_data"]  # D-023.21: only the app's data network
+        assert json.loads(docker("network", "inspect", networks[0]))[0]["Internal"] is True
+        # The tests container reaches the app but cannot even resolve the database.
+        assert sb.exec(["getent", "hosts", "server"]).returncode == 0
+        assert sb.exec(["getent", "hosts", "db"]).returncode != 0
         project = sb.project
 
     result = sb.result
@@ -204,8 +208,9 @@ def test_build_step_has_no_network(tmp_path):
 
 
 def test_booking_app_with_postgres(tmp_path):
-    """D-022: the sandbox-owned database starts with the app, hardened, on the internal
-    network, empty for every sandbox, and is removed at teardown."""
+    """D-022: the sandbox-owned database starts with the app, hardened, on its own
+    internal network shared only with the app (D-023.21), empty for every sandbox,
+    and is removed at teardown."""
     workspace = create_workspace(BENCHMARK_DIR / "apps" / "booking", tmp_path / "ws")
     with Sandbox(workspace, tmp_path / "run", name="it-booking") as sb:
         sb.build()
@@ -227,8 +232,12 @@ def test_booking_app_with_postgres(tmp_path):
         assert "no-new-privileges:true" in host["SecurityOpt"]
         assert not host["PortBindings"]
         assert "/var/lib/postgresql/data" in host["Tmpfs"]
-        network = next(iter(info["NetworkSettings"]["Networks"]))
-        assert json.loads(docker("network", "inspect", network))[0]["Internal"] is True
+        networks = list(info["NetworkSettings"]["Networks"])
+        assert networks == [f"{sb.project}_data"]  # D-023.21: only the app's data network
+        assert json.loads(docker("network", "inspect", networks[0]))[0]["Internal"] is True
+        # The tests container reaches the app but cannot even resolve the database.
+        assert sb.exec(["getent", "hosts", "server"]).returncode == 0
+        assert sb.exec(["getent", "hosts", "db"]).returncode != 0
         project = sb.project
     assert e2e.all_pass and e2e.passed == 10, e2e.summary()
     assert (tmp_path / "run" / "db.log").is_file()
