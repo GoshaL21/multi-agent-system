@@ -4,6 +4,7 @@ mutation_operator: remove-validation
 category: missing-validation
 oracle: implicit
 difficulty: easy
+shape: bypass-validator
 description: >
   POST /api/todos no longer validates the title. The handler calls
   (body.title as string).trim() directly, so a missing or non-string title
@@ -16,6 +17,6 @@ symptom_report: >
   When I send POST /api/todos with a JSON body that has no "title" field, the
   server answers with HTTP 500 Internal Server Error instead of rejecting the
   request.
-files:
-  - app/api/todos/route.ts
-line_range: [15, 15]
+locations:
+  - file: app/api/todos/route.ts
+    line_range: [15, 15]

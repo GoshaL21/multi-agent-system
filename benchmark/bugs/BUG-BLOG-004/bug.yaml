@@ -4,6 +4,7 @@ mutation_operator: remove-null-check
 category: unhandled-exception
 oracle: implicit
 difficulty: hard
+shape: drop-not-found-guard
 description: >
   The check for a post that does not exist is missing in two places: the post
   page and the comment endpoint. For an unknown slug the page throws while reading
@@ -16,7 +17,8 @@ symptom_report: >
   A link to a post that doesn't exist (I think it was renamed), /posts/my-old-title,
   shows a server error instead of "not found". Our comment widget also gets a 500
   when it posts to that address.
-files:
-  - app/posts/[slug]/page.tsx
-  - app/api/posts/[slug]/comments/route.ts
-line_range: [12, 13]
+locations:
+  - file: app/posts/[slug]/page.tsx
+    line_range: [12, 13]
+  - file: app/api/posts/[slug]/comments/route.ts
+    line_range: [9, 10]

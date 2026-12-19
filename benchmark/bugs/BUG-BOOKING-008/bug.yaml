@@ -4,6 +4,7 @@ mutation_operator: remove-error-message
 category: missing-error-message
 oracle: contract
 difficulty: hard
+shape: generic-error-text
 description: >
   The error message is lost on both sides. The API maps an HttpError (404 room,
   409 conflict, 422 capacity) to an empty response with only the status, and the
@@ -15,7 +16,8 @@ expected_behavior: >
 symptom_report: >
   I tried to book the Focus room for 6 people. The form only says "Request failed
   (422)". It doesn't tell me what is wrong or how many people fit.
-files:
-  - lib/http.ts
-  - app/planner.tsx
-line_range: [18, 18]
+locations:
+  - file: lib/http.ts
+    line_range: [18, 18]
+  - file: app/planner.tsx
+    line_range: [18, 18]

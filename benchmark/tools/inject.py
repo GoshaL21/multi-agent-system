@@ -27,8 +27,53 @@ def bug_dir(bug_id: str) -> Path:
 
 
 def load_bug(bug_id: str) -> dict:
+    """bug.yaml, plus `files` derived from `locations` (D-023.22)."""
     with open(bug_dir(bug_id) / "bug.yaml") as f:
-        return yaml.safe_load(f)
+        bug = yaml.safe_load(f)
+    bug["files"] = [loc["file"] for loc in bug.get("locations", [])]
+    return bug
+
+
+def patch_files(patch_text: str) -> list[str]:
+    """Files a unified diff changes, in order (paths without the b/ prefix)."""
+    return [line[6:] for line in patch_text.splitlines() if line.startswith("+++ b/")]
+
+
+def touched_lines(patch_text: str, path: str) -> set[int]:
+    """Line numbers (buggy version) of added lines and of lines around deletions in `path`."""
+    touched: set[int] = set()
+    in_file = False
+    new_line = 0
+    for line in patch_text.splitlines():
+        if line.startswith("+++ "):
+            in_file = line[6:] == path
+        elif line.startswith("@@") and in_file:
+            new_line = int(line.split("+")[1].split(",")[0].split(" ")[0])
+        elif not in_file or line.startswith(("--- ", "diff ", "index ")):
+            continue
+        elif line.startswith("+"):
+            touched.add(new_line)
+            new_line += 1
+        elif line.startswith("-"):
+            touched.update({new_line - 1, new_line})  # deletion sits between these lines
+        else:
+            new_line += 1
+    return touched
+
+
+def location_errors(bug_id: str) -> list[str]:
+    """D-023.22: one location per changed file, each range on changed lines of its file."""
+    bug = load_bug(bug_id)
+    patch_text = (bug_dir(bug_id) / "inject.patch").read_text()
+    errors = []
+    if sorted(bug["files"]) != sorted(patch_files(patch_text)):
+        errors.append(f"location files {bug['files']} != patch files {patch_files(patch_text)}")
+    for loc in bug.get("locations", []):
+        start, end = loc["line_range"]
+        touched = touched_lines(patch_text, loc["file"])
+        if not 1 <= start <= end or not set(range(start, end + 1)) <= touched:
+            errors.append(f"{loc['file']}: line_range {start}-{end} vs changed {sorted(touched)}")
+    return errors
 
 
 def copy_app(app: str, workdir: Path) -> None:

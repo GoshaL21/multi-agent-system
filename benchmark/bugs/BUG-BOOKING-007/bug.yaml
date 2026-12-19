@@ -4,6 +4,7 @@ mutation_operator: ignore-error-response
 category: frontend-backend-error-mismatch
 oracle: contract
 difficulty: medium
+shape: narrow-res-ok-check
 description: >
   The booking form treats only 5xx responses as errors (`res.status >= 500`
   instead of `!res.ok`). A 4xx answer (conflict, too many attendees, invalid
@@ -16,6 +17,6 @@ symptom_report: >
   I booked the Focus room for a time that was already taken. The page said
   'Booked "undefined"' and showed no error, but my booking never appeared in the
   list.
-files:
-  - app/planner.tsx
-line_range: [76, 76]
+locations:
+  - file: app/planner.tsx
+    line_range: [76, 76]

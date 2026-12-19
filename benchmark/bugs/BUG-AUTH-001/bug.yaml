@@ -4,6 +4,7 @@ mutation_operator: remove-validation
 category: missing-validation
 oracle: contract
 difficulty: easy
+shape: drop-input-check
 description: >
   Registration no longer checks the email format. Any string, including an empty
   one, is accepted and an account is created with it (HTTP 201).
@@ -14,6 +15,6 @@ expected_behavior: >
 symptom_report: >
   I noticed I could create an account with the email "not-an-email". The sign-up
   went through without any complaint. Shouldn't the address be checked?
-files:
-  - lib/validate.ts
-line_range: [41, 42]
+locations:
+  - file: lib/validate.ts
+    line_range: [41, 42]

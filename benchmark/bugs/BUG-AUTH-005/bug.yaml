@@ -4,6 +4,7 @@ mutation_operator: ignore-error-response
 category: frontend-backend-error-mismatch
 oracle: contract
 difficulty: medium
+shape: drop-res-ok-check
 description: >
   The profile page no longer checks the status of GET /api/me. When the user is
   not logged in, the 401 error body is used as the user: the page shows "Signed in
@@ -15,6 +16,6 @@ expected_behavior: >
 symptom_report: >
   After logging out, if I open the profile page directly, it shows "Signed in as
   ()" with an empty name field, instead of telling me to log in.
-files:
-  - app/profile/page.tsx
-line_range: [23, 24]
+locations:
+  - file: app/profile/page.tsx
+    line_range: [23, 24]

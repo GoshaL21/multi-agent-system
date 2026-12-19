@@ -4,6 +4,7 @@ mutation_operator: remove-null-check
 category: unhandled-exception
 oracle: implicit
 difficulty: easy
+shape: drop-not-found-guard
 description: >
   The room page no longer checks that the room exists. For an unknown numeric id
   the lookup returns undefined and reading its id throws a TypeError while
@@ -15,6 +16,6 @@ symptom_report: >
   A colleague sent me a link to a room page, /rooms/999. That room doesn't exist
   (maybe it was removed), but instead of a normal "not found" page I get a server
   error page.
-files:
-  - app/rooms/[id]/page.tsx
-line_range: [18, 19]
+locations:
+  - file: app/rooms/[id]/page.tsx
+    line_range: [18, 19]

@@ -4,6 +4,7 @@ mutation_operator: remove-error-message
 category: missing-error-message
 oracle: contract
 difficulty: medium
+shape: wrong-error-field
 description: >
   The browser helper that turns an error response into text reads `data.message`
   instead of `data.error`, so every page shows the generic "Something went wrong"
@@ -15,6 +16,6 @@ symptom_report: >
   Whatever I get wrong in the add-expense form (an empty description, letters in
   the amount), it only says "Something went wrong". It used to tell me what was
   wrong.
-files:
-  - lib/client.ts
-line_range: [5, 5]
+locations:
+  - file: lib/client.ts
+    line_range: [5, 5]

@@ -4,6 +4,7 @@ mutation_operator: weaken-validation
 category: missing-validation
 oracle: contract
 difficulty: medium
+shape: loosen-condition
 description: >
   The stock check when adding to the cart compares only the newly added quantity
   with the stock and ignores what is already in the cart. Repeated adds can put
@@ -15,6 +16,6 @@ expected_behavior: >
 symptom_report: >
   A product had 3 in stock. I added 2 to the cart, then 2 more, and both times it
   said "Added". Only at checkout did it tell me there were not enough.
-files:
-  - app/api/cart/route.ts
-line_range: [28, 28]
+locations:
+  - file: app/api/cart/route.ts
+    line_range: [28, 28]

@@ -4,6 +4,7 @@ mutation_operator: ignore-error-response
 category: frontend-backend-error-mismatch
 oracle: contract
 difficulty: easy
+shape: drop-res-ok-check
 description: >
   The "Add to cart" form no longer checks the response status. When the API
   rejects the request (not enough stock, invalid quantity) the page still says
@@ -14,6 +15,6 @@ expected_behavior: >
 symptom_report: >
   When I try to add more items than are in stock, the page says "Added 5 × Mug to
   the cart", but the cart stays empty.
-files:
-  - app/add-to-cart.tsx
-line_range: [13, 14]
+locations:
+  - file: app/add-to-cart.tsx
+    line_range: [13, 14]

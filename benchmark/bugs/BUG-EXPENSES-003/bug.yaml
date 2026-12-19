@@ -4,6 +4,7 @@ mutation_operator: remove-try-catch
 category: unhandled-exception
 oracle: implicit
 difficulty: medium
+shape: unwrap-try-catch
 description: >
   CSV import no longer catches the parser's CsvError per line. A line with an
   unterminated quote or the wrong number of fields aborts the whole request with
@@ -15,6 +16,6 @@ symptom_report: >
   Importing a CSV exported from my bank fails with a server error (500) if one of
   the descriptions has an opening quote but no closing quote. I'd expect an error
   that points at the bad line.
-files:
-  - lib/csv.ts
-line_range: [48, 57]
+locations:
+  - file: lib/csv.ts
+    line_range: [48, 57]

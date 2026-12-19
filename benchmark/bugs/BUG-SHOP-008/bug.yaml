@@ -4,6 +4,7 @@ mutation_operator: remove-error-message
 category: missing-error-message
 oracle: contract
 difficulty: easy
+shape: generic-error-text
 description: >
   Checkout answers every validation error (email, coupon) with the generic
   "Invalid checkout request" instead of the specific message.
@@ -14,6 +15,6 @@ symptom_report: >
   When I type a coupon code that doesn't exist, the checkout only says "Invalid
   checkout request". I can't tell whether the problem is the coupon, my email or
   something else.
-files:
-  - app/api/checkout/route.ts
-line_range: [12, 12]
+locations:
+  - file: app/api/checkout/route.ts
+    line_range: [12, 12]

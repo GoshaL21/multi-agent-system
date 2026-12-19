@@ -4,6 +4,7 @@ mutation_operator: wrong-status-code
 category: wrong-status-code
 oracle: implicit
 difficulty: easy
+shape: swap-status-code
 description: >
   PATCH /api/expenses/[id] answers a validation error with HTTP 500 instead of
   400 (the message is still there).
@@ -13,6 +14,6 @@ expected_behavior: >
 symptom_report: >
   When I edit an expense through the API and send a negative amount, the server
   answers 500 instead of telling me that the amount is invalid.
-files:
-  - app/api/expenses/[id]/route.ts
-line_range: [30, 30]
+locations:
+  - file: app/api/expenses/[id]/route.ts
+    line_range: [30, 30]

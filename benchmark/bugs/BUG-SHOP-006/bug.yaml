@@ -4,6 +4,7 @@ mutation_operator: wrong-status-code
 category: wrong-status-code
 oracle: implicit
 difficulty: medium
+shape: drop-error-mapping
 description: >
   Checkout no longer maps OutOfStockError to a response: when the stock ran out
   after the items were put in the cart, the error is re-thrown and the API answers
@@ -15,6 +16,6 @@ symptom_report: >
   I put the last 2 mugs in my cart, but someone else bought one before I checked
   out. When I clicked "Place order" I got a 500 Internal Server Error instead of a
   message that there aren't enough left.
-files:
-  - app/api/checkout/route.ts
-line_range: [23, 24]
+locations:
+  - file: app/api/checkout/route.ts
+    line_range: [23, 24]

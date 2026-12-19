@@ -4,6 +4,7 @@ mutation_operator: remove-error-message
 category: missing-error-message
 oracle: contract
 difficulty: easy
+shape: generic-error-text
 description: >
   The page no longer reads the error message from the API's response body: every
   failed request shows "Request failed (<status>)" instead of the server's
@@ -15,6 +16,6 @@ symptom_report: >
   When something goes wrong on the todo page, it only says "Request failed (400)"
   or "Request failed (404)". It used to tell me what was wrong, for example that
   the title is too long.
-files:
-  - app/page.tsx
-line_range: [7, 8]
+locations:
+  - file: app/page.tsx
+    line_range: [7, 8]

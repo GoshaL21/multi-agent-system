@@ -4,6 +4,7 @@ mutation_operator: ignore-error-response
 category: frontend-backend-error-mismatch
 oracle: contract
 difficulty: easy
+shape: drop-res-ok-check
 description: >
   The add-todo form handler no longer checks res.ok. When the API rejects the
   title with HTTP 400, the error body is appended to the list as if it were a
@@ -14,6 +15,6 @@ expected_behavior: >
 symptom_report: >
   On the todo page, if I click "Add" with an empty title, nothing tells me what
   went wrong: no error message appears and an empty row shows up in the list.
-files:
-  - app/page.tsx
-line_range: [35, 36]
+locations:
+  - file: app/page.tsx
+    line_range: [35, 36]

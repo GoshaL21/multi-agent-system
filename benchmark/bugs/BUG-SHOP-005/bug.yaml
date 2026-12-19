@@ -4,6 +4,7 @@ mutation_operator: remove-null-check
 category: unhandled-exception
 oracle: implicit
 difficulty: medium
+shape: drop-missing-item-skip
 description: >
   Building the cart lines no longer skips products that were removed from the
   shop. Destructuring the missing product throws a TypeError, so the cart and the
@@ -15,6 +16,6 @@ symptom_report: >
   We removed a product from the shop. Customers who had it in their cart now get
   an error on the cart page ("Could not load the cart") and can't check out at
   all.
-files:
-  - lib/cart.ts
-line_range: [36, 37]
+locations:
+  - file: lib/cart.ts
+    line_range: [36, 37]

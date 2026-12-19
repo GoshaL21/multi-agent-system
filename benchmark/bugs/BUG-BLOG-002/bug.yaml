@@ -4,6 +4,7 @@ mutation_operator: weaken-validation
 category: missing-validation
 oracle: contract
 difficulty: medium
+shape: loosen-condition
 description: >
   The page-number check accepts any number instead of only whole numbers
   (Number.isNaN instead of !Number.isInteger). A page like 1.5 is used for
@@ -16,6 +17,6 @@ symptom_report: >
   If I change the URL of the post list to ?page=1.5, the page shows "Page 1.5 of
   3" and a strange mix of posts from pages 1 and 2, instead of saying that the page
   number is invalid.
-files:
-  - lib/validate.ts
-line_range: [75, 75]
+locations:
+  - file: lib/validate.ts
+    line_range: [75, 75]

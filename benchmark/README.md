@@ -27,12 +27,35 @@ tools/validate.py           check every bug (see below)
 | `description` | what the mutation does (ground truth, hidden) |
 | `expected_behavior` | correct behaviour (hidden) |
 | `symptom_report` | user-style description of the observable symptom only: no file, line or cause. The only part of `bug.yaml` passed to agents (repair-only mode). |
-| `files` | files changed by the patch, relative to the app root. With several files, every one of them must be fixed (checked by `validate.py`, D-021.2) |
-| `line_range` | `[start, end]` in `files[0]`, **in the buggy (injected) version**. Used for diagnosis accuracy. |
+| `locations` | list of `{file, line_range}`, one per file changed by the patch (D-023.22). `file` is relative to the app root; `line_range` is `[start, end]` **in the buggy (injected) version**. Used for diagnosis accuracy: a top-k file hit is any listed file; a line hit overlaps that file's range. With several files, every one of them must be fixed (checked by `validate.py`, D-021.2). `load_bug()` derives `files` from it. |
+| `shape` | short id of the patch pattern (D-023.23, table below): groups near-identical mutations across apps for the analysis |
 
-`line_range` conventions (checked by `test_inject.py` against the patch):
+`line_range` conventions (checked against the patch by `test_inject.py` and by `validate.py` before any Docker run):
 - Changed or added lines: the range covers those lines in the buggy file.
 - **Pure deletion** (the patch only removes lines, e.g. a removed check): there is no buggy line to point at, so the range points at the **deletion site** in the buggy file: the line just before and the line just after the removed block (e.g. BUG-TODO-003: `[35, 36]`).
+
+## Patch shapes
+
+Near-identical mutations across apps are a threat to validity (D-021.6, D-023.23):
+results are broken down per operator, per app and per shape.
+
+| Shape | Mutation pattern |
+|---|---|
+| `drop-input-check` | an `if (invalid) return 400` check is deleted |
+| `bypass-validator` | the call to a validation function is replaced by the raw value |
+| `loosen-condition` | a validation condition accepts more (`<=` → `<`, `isInteger` → `isNaN`, ...) |
+| `loosen-regex` | a validation pattern accepts more |
+| `unwrap-try-catch` | a `try`/`catch` is removed, so the error escapes |
+| `drop-error-mapping` | the `catch` keeps rethrowing but no longer maps a known error to a 4xx |
+| `drop-not-found-guard` | an `if (!x) return notFound()` guard is deleted |
+| `drop-missing-item-skip` | a loop no longer skips missing items |
+| `swap-status-code` | a status code is replaced by another one |
+| `drop-status-code` | an error response is sent without a status (200) |
+| `untyped-error` | an `HttpError` becomes a plain `Error` (500) |
+| `drop-res-ok-check` | the frontend's `if (!res.ok)` branch is deleted |
+| `narrow-res-ok-check` | the frontend's `!res.ok` check covers only some statuses |
+| `generic-error-text` | a specific error message is replaced by a generic one |
+| `wrong-error-field` | the client reads the error from the wrong field |
 
 ## Mutation operators
 

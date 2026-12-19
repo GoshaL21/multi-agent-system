@@ -4,6 +4,7 @@ mutation_operator: wrong-status-code
 category: wrong-status-code
 oracle: implicit
 difficulty: easy
+shape: swap-status-code
 description: >
   Publishing a post whose title gives an existing slug answers HTTP 500 instead of
   409 (the message is unchanged).
@@ -14,6 +15,6 @@ symptom_report: >
   Publishing a post whose title is already taken returns HTTP 500 from the API.
   The message is right, but the status says the server failed, so our monitoring
   raises an alert every time.
-files:
-  - app/api/posts/route.ts
-line_range: [32, 32]
+locations:
+  - file: app/api/posts/route.ts
+    line_range: [32, 32]

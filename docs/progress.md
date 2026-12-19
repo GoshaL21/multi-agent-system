@@ -417,6 +417,20 @@ After the fixes: make lint && make test → 42 passed; make test-docker → 5 pa
 
 **Verify:** `validate.py --app auth` → 54/54; auth Vitest 14 passed; `make test` → 266 passed.
 
+### 2026-12-19 — D-023 follow-up 2: `locations` and `shape` in bug.yaml (D-023.22, D-023.23)
+**Done:**
+- All 40 bug.yaml files: `files` + `line_range` are replaced by `locations: [{file, line_range}]`, one entry per changed file.
+  - The 5 two-file bugs now have a range for their second file too.
+  - `load_bug()` derives `files` from `locations`, so inject.py and validate.py are unchanged otherwise.
+- `shape`: one of 15 patch-pattern ids (table in `benchmark/README.md`). The most common: `drop-input-check` 6, `drop-res-ok-check` 4, `drop-not-found-guard` 4, `swap-status-code` 4, `generic-error-text` 4, `unwrap-try-catch` 5, `loosen-condition` 4.
+- `inject.py`: `patch_files`, `touched_lines` (moved from the test), `location_errors`.
+  - `validate.py` runs `location_errors` for every bug before any Docker run (one check per bug).
+  - `test_inject.py`: per-bug locations test (replaces the old `line_range` test); `shape` must be a known id; `files`/`line_range` must not appear in bug.yaml any more.
+- Canary test (`test_no_ground_truth_reaches_the_model`): `locations`, `shape` and the bug's shape id must never reach the model.
+- The diagnosis metric itself (any listed file = hit; "all files in top-3" secondary metric) is M5a work.
+
+**Verify:** `make lint && make test` → 266 passed. A wrong range (SHOP-001 second file set to 20-21) is reported by `location_errors`.
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 

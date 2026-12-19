@@ -4,6 +4,7 @@ mutation_operator: wrong-status-code
 category: wrong-status-code
 oracle: implicit
 difficulty: easy
+shape: swap-status-code
 description: >
   The shared notFound() helper returns status 500 instead of 404, so every
   request for an unknown todo id (GET, PATCH, DELETE) answers with HTTP 500.
@@ -13,6 +14,6 @@ expected_behavior: >
 symptom_report: >
   Updating a todo that does not exist (PATCH /api/todos/<id> with an unknown
   id) returns HTTP 500 Internal Server Error instead of a not-found response.
-files:
-  - lib/http.ts
-line_range: [6, 6]
+locations:
+  - file: lib/http.ts
+    line_range: [6, 6]

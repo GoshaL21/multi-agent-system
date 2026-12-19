@@ -570,6 +570,9 @@ def test_no_ground_truth_reaches_the_model(tmp_path, bug_id):
         bug["description"].strip(),
         bug["expected_behavior"].strip(),
         "line_range",
+        "locations",
+        "shape",
+        bug["shape"],
         "hidden_tests",
         "inject.patch",
     ]

@@ -4,6 +4,7 @@ mutation_operator: wrong-status-code
 category: wrong-status-code
 oracle: implicit
 difficulty: medium
+shape: untyped-error
 description: >
   Creating a booking for a room that does not exist throws a plain Error instead of
   an HttpError(404), so the error is not mapped to a response and the API answers
@@ -14,6 +15,6 @@ expected_behavior: >
 symptom_report: >
   When I POST a booking for room id 99, which doesn't exist, the API returns 500
   Internal Server Error. I would expect a clear "not found" answer.
-files:
-  - lib/bookings.ts
-line_range: [77, 77]
+locations:
+  - file: lib/bookings.ts
+    line_range: [77, 77]

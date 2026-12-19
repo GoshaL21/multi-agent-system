@@ -4,6 +4,7 @@ mutation_operator: weaken-validation
 category: missing-validation
 oracle: contract
 difficulty: medium
+shape: loosen-regex
 description: >
   The amount pattern allows any number of decimal places instead of at most two.
   An amount like 12.345 is accepted and silently rounded to whole grosze.
@@ -15,6 +16,6 @@ symptom_report: >
   I typed 12.345 as the amount by accident and the expense was saved as 12.35
   without any warning. I expected an amount with three decimal places to be
   rejected.
-files:
-  - lib/money.ts
-line_range: [2, 2]
+locations:
+  - file: lib/money.ts
+    line_range: [2, 2]

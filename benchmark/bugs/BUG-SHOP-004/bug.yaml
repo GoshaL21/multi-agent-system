@@ -4,6 +4,7 @@ mutation_operator: remove-try-catch
 category: unhandled-exception
 oracle: implicit
 difficulty: medium
+shape: unwrap-try-catch
 description: >
   Reading the cart cookie no longer catches decoding/parsing errors. A cart cookie
   that is not valid (URL-encoded) JSON, e.g. from an older version of the shop,
@@ -15,6 +16,6 @@ symptom_report: >
   Since the last update, some customers only see "Could not load the cart" on the
   cart page, and adding anything to the cart fails with a server error for them.
   Other customers are fine.
-files:
-  - lib/cart.ts
-line_range: [20, 22]
+locations:
+  - file: lib/cart.ts
+    line_range: [20, 22]

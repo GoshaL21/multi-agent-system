@@ -4,6 +4,7 @@ mutation_operator: weaken-validation
 category: missing-validation
 oracle: contract
 difficulty: medium
+shape: loosen-condition
 description: >
   The new-password check on the profile page only rejects an empty password
   instead of one shorter than 8 characters. Sign-up still enforces the minimum,
@@ -17,6 +18,6 @@ symptom_report: >
   When I signed up, the site told me the password needs at least 8 characters.
   But on my profile page I could change my password to "cat" and it just said
   "Password changed".
-files:
-  - lib/validate.ts
-line_range: [59, 59]
+locations:
+  - file: lib/validate.ts
+    line_range: [59, 59]

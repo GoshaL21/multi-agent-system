@@ -4,6 +4,7 @@ mutation_operator: remove-validation
 category: missing-validation
 oracle: contract
 difficulty: hard
+shape: drop-input-check
 description: >
   The quantity check is missing in both cart endpoints: adding to the cart (POST
   /api/cart) and changing a quantity (PATCH /api/cart/<id>). Zero, negative,
@@ -17,7 +18,8 @@ symptom_report: >
   Our partner's app adds items to the cart through the API. It sent a quantity of
   0 by mistake and got 200 OK instead of an error. Later it set a quantity of 2.5
   and the item just disappeared from the cart.
-files:
-  - app/api/cart/route.ts
-  - app/api/cart/[productId]/route.ts
-line_range: [17, 18]
+locations:
+  - file: app/api/cart/route.ts
+    line_range: [17, 18]
+  - file: app/api/cart/[productId]/route.ts
+    line_range: [14, 15]

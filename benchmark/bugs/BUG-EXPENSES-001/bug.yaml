@@ -4,6 +4,7 @@ mutation_operator: remove-validation
 category: missing-validation
 oracle: implicit
 difficulty: medium
+shape: drop-input-check
 description: >
   Expense validation no longer checks the category. An unknown category is stored;
   later, every view that looks up the category's label (month summary API and
@@ -17,6 +18,6 @@ symptom_report: >
   I added an expense through the API with the category "snacks" (it isn't one of
   the categories, my mistake). It was saved without complaint, and since then the
   summary for that month fails with a server error.
-files:
-  - lib/validate.ts
-line_range: [43, 44]
+locations:
+  - file: lib/validate.ts
+    line_range: [43, 44]

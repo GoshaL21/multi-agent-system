@@ -1,7 +1,8 @@
 import filecmp
 
 import pytest
-from inject import APPS_DIR, BUGS_DIR, inject, load_bug, main
+import yaml
+from inject import APPS_DIR, BUGS_DIR, inject, load_bug, location_errors, main
 
 BUG_IDS = sorted(p.name for p in BUGS_DIR.iterdir() if (p / "bug.yaml").is_file())
 REQUIRED_FIELDS = {
@@ -13,9 +14,9 @@ REQUIRED_FIELDS = {
     "description",
     "expected_behavior",
     "symptom_report",
-    "files",
-    "line_range",
+    "locations",
     "difficulty",
+    "shape",
 }
 # Documented in benchmark/README.md (D-020 plan, D-021).
 OPERATORS = {
@@ -27,6 +28,30 @@ OPERATORS = {
     "remove-null-check",
     "remove-error-message",
 }
+
+# Patch shapes (D-023.23), documented in benchmark/README.md: groups near-identical
+# mutations across apps for the analysis.
+SHAPES = {
+    "drop-input-check",
+    "bypass-validator",
+    "loosen-condition",
+    "loosen-regex",
+    "unwrap-try-catch",
+    "drop-error-mapping",
+    "drop-not-found-guard",
+    "drop-missing-item-skip",
+    "swap-status-code",
+    "drop-status-code",
+    "untyped-error",
+    "drop-res-ok-check",
+    "narrow-res-ok-check",
+    "generic-error-text",
+    "wrong-error-field",
+}
+
+
+def yaml_keys(bug_id: str) -> set[str]:
+    return set(yaml.safe_load((BUGS_DIR / bug_id / "bug.yaml").read_text()))
 
 
 def test_bugs_exist():
@@ -47,8 +72,10 @@ def test_bug_yaml_is_complete(bug_id):
     assert bug["oracle"] in {"implicit", "contract"}
     assert bug["mutation_operator"] in OPERATORS
     assert bug["difficulty"] in {"easy", "medium", "hard"}
-    start, end = bug["line_range"]
-    assert 1 <= start <= end
+    assert bug["shape"] in SHAPES
+    assert "files" not in yaml_keys(bug_id) and "line_range" not in yaml_keys(bug_id)
+    for loc in bug["locations"]:
+        assert set(loc) == {"file", "line_range"}
     assert (BUGS_DIR / bug_id / "repro.spec.ts").is_file()
 
 
@@ -105,35 +132,9 @@ def test_inject_changes_only_listed_files_and_leaves_original(bug_id, tmp_path):
     assert changed_lib <= set(bug["files"])
 
 
-def touched_lines(patch_text: str, path: str) -> set[int]:
-    """Line numbers (buggy version) of added lines and of lines around deletions in `path`."""
-    touched: set[int] = set()
-    in_file = False
-    new_line = 0
-    for line in patch_text.splitlines():
-        if line.startswith("+++ "):
-            in_file = line[6:] == path
-        elif line.startswith("@@") and in_file:
-            new_line = int(line.split("+")[1].split(",")[0].split(" ")[0])
-        elif not in_file or line.startswith(("--- ", "diff ", "index ")):
-            continue
-        elif line.startswith("+"):
-            touched.add(new_line)
-            new_line += 1
-        elif line.startswith("-"):
-            touched.update({new_line - 1, new_line})  # deletion sits between these lines
-        else:
-            new_line += 1
-    return touched
-
-
 @pytest.mark.parametrize("bug_id", BUG_IDS)
-def test_line_range_points_at_changed_code(bug_id):
-    bug = load_bug(bug_id)
-    patch_text = (BUGS_DIR / bug_id / "inject.patch").read_text()
-    start, end = bug["line_range"]
-    touched = touched_lines(patch_text, bug["files"][0])
-    assert set(range(start, end + 1)) <= touched, f"line_range {start}-{end} vs {sorted(touched)}"
+def test_locations_point_at_changed_code(bug_id):
+    assert location_errors(bug_id) == []
 
 
 def test_unknown_bug_is_rejected(tmp_path):

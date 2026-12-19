@@ -4,6 +4,7 @@ mutation_operator: weaken-validation
 category: missing-validation
 oracle: implicit
 difficulty: medium
+shape: loosen-condition
 description: >
   The check that the end comes after the start uses `minutes < 0` instead of
   `minutes <= 0`, so a booking whose end equals its start passes validation. The
@@ -17,6 +18,6 @@ symptom_report: >
   By mistake I submitted a booking where the start and the end are both 10:00.
   Instead of telling me the times are wrong, the server answered with a 500
   Internal Server Error.
-files:
-  - lib/validate.ts
-line_range: [65, 65]
+locations:
+  - file: lib/validate.ts
+    line_range: [65, 65]

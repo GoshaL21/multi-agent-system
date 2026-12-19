@@ -4,6 +4,7 @@ mutation_operator: ignore-error-response
 category: frontend-backend-error-mismatch
 oracle: contract
 difficulty: hard
+shape: drop-res-ok-check
 description: >
   Errors are ignored on both sides of the CSV import. The API ignores the
   parser's line errors and imports only the valid lines (HTTP 201), and the
@@ -18,7 +19,8 @@ symptom_report: >
   with no explanation: one line had a typo in the amount and was silently dropped.
   Another time, when every line was wrong, it said "Imported undefined
   expenses".
-files:
-  - app/api/import/route.ts
-  - app/import/page.tsx
-line_range: [11, 12]
+locations:
+  - file: app/api/import/route.ts
+    line_range: [11, 12]
+  - file: app/import/page.tsx
+    line_range: [15, 16]

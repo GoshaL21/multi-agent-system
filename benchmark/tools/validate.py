@@ -11,6 +11,8 @@ Hidden tests must include >= 1 positive case (title starts with "positive:"),
 which passes on the correct app and with the bug (D-017).
 A bug whose patch changes several files must need all of them fixed (D-021.2):
 for each file, the bug with only that file restored still fails a hidden test.
+Before any Docker run, every `locations` entry is checked against the patch
+(D-023.22).
 
 This is evaluation tooling: it uses Sandbox(mode="evaluation"), the only mode
 that may mount benchmark/hidden_tests (read-only, never copied or built into an
@@ -23,7 +25,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from inject import APPS_DIR, BUGS_DIR, bug_dir, copy_app, inject, load_bug
+from inject import APPS_DIR, BUGS_DIR, bug_dir, copy_app, inject, load_bug, location_errors
 from repair.sandbox import Sandbox, SandboxError, TestRun
 from repair.sandbox.workspace import HIDDEN_DIR
 
@@ -92,9 +94,20 @@ def run_variant(name: str, workspace: Path, run_dir: Path, expectations: list[Ex
     return checks
 
 
+def location_checks(bug_ids: list[str]) -> list[Check]:
+    """D-023.22: every location matches the patch (static, no Docker)."""
+    checks: list[Check] = []
+    for bug_id in bug_ids:
+        errors = location_errors(bug_id)
+        detail = "; ".join(errors) or "all locations on changed lines"
+        checks.append((bug_id, "locations match the patch", not errors, detail))
+        print(f"  {'FAIL' if errors else 'OK  '} [{bug_id}] locations: {detail}", flush=True)
+    return checks
+
+
 def validate(bug_ids: list[str]) -> list[Check]:
     bugs = {bug_id: load_bug(bug_id) for bug_id in bug_ids}
-    checks: list[Check] = []
+    checks: list[Check] = location_checks(bug_ids)
     with tempfile.TemporaryDirectory(prefix="validate-") as tmp:
         root = Path(tmp)
         for app in sorted({bug["app"] for bug in bugs.values()}):

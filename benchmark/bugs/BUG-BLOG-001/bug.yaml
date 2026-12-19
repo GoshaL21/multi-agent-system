@@ -4,6 +4,7 @@ mutation_operator: remove-validation
 category: missing-validation
 oracle: implicit
 difficulty: easy
+shape: drop-input-check
 description: >
   Post validation no longer checks that tags is a list of strings. A string, a
   number or a list with non-strings reaches the tag normalisation, which calls
@@ -14,6 +15,6 @@ expected_behavior: >
 symptom_report: >
   Our import script sent a post with "tags": "news" (a single string instead of
   a list) and the API crashed with a 500 error.
-files:
-  - lib/validate.ts
-line_range: [43, 44]
+locations:
+  - file: lib/validate.ts
+    line_range: [43, 44]

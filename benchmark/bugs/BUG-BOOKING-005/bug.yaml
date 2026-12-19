@@ -4,6 +4,7 @@ mutation_operator: wrong-status-code
 category: wrong-status-code
 oracle: contract
 difficulty: medium
+shape: drop-status-code
 description: >
   GET /api/bookings answers an invalid ?date= with HTTP 200 and an {"error"} body
   instead of HTTP 400. Clients treat the error object as the list of bookings;
@@ -16,6 +17,6 @@ symptom_report: >
   sent a malformed date (2030-13-01) and the API answered 200 OK, with an error
   object in the body, so the script thought everything was fine and crashed
   later. Opening the planner with a bad ?date= in the URL breaks the page too.
-files:
-  - app/api/bookings/route.ts
-line_range: [11, 11]
+locations:
+  - file: app/api/bookings/route.ts
+    line_range: [11, 11]
