@@ -70,7 +70,7 @@ def test_wrong_fix_fails_three_times_with_real_feedback(tmp_path):
     )
     fake = FakeLLM([[tool_calls(wrong), tool_calls(SUBMIT)]])
     result = run_bug("BUG-TODO-002", PROFILE, runs_dir=tmp_path, budget=budget(), transport=fake)
-    assert result["status"] == "NOT_VERIFIED", result
+    assert result["status"] == "FAILED", result
     assert [a["verdict"] for a in result["attempt_log"]] == ["FAIL"] * 3
     assert all(a["failed_checks"] == ["repro"] for a in result["attempt_log"])
     prompts = [r["messages"][1]["content"] for r in fake.requests if len(r["messages"]) == 2]
