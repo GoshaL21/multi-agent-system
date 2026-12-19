@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import pytest
+import repair.orchestrator.run as run_mod
 import yaml
 from fake_llm import FakeLLM, tool_calls
 from repair.agents.feedback import feedback
@@ -419,6 +420,33 @@ def test_pilot_reruns_an_error_run_once(tmp_path, monkeypatch):
     summary = json.loads(summary_path.read_text())
     assert summary["runs"] == 2 and summary["errors"] == 2 and summary["verified"] == 0
     assert summary["results"][1]["rerun_of"] == summary["results"][0]["run_id"]
+
+
+def test_pilot_keeps_an_error_run_when_its_rerun_hits_the_cap(tmp_path, monkeypatch):
+    monkeypatch.setattr("repair.llm.client.BACKOFF_S", [0])
+    real_run_bug = run_mod.run_bug
+    calls = []
+
+    def run_bug_then_cap(*args, **kwargs):
+        calls.append(1)
+        if len(calls) > 1:
+            raise SpendCapReached("cap reached")
+        return real_run_bug(*args, **kwargs)
+
+    monkeypatch.setattr(run_mod, "run_bug", run_bug_then_cap)
+    summary_path = run_pilot(
+        ["BUG-TODO-002"],
+        [0],
+        PROFILE,
+        runs_dir=tmp_path / "runs",
+        budget=budget(),
+        transport=FakeLLM([[]], errors="always"),
+        verify_fn=fake_verify,
+        baseline_fn=fake_baseline,
+    )
+    summary = json.loads(summary_path.read_text())
+    assert summary["stopped"] == "cap reached"
+    assert summary["runs"] == 1 and summary["results"][0]["status"] == "ERROR"
 
 
 def test_spend_cap_refuses_new_runs(tmp_path):

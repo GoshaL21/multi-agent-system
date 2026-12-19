@@ -72,3 +72,6 @@
   5. max_tokens counts prompt + completion tokens (cached tokens included, not discounted).
   6. Exceeding max_changed_files → REJECTED for that attempt (counts as an attempt), with a message in the feedback.
   7. ERROR (infrastructure) runs are excluded from metrics and reported separately; a run that ends in ERROR may be re-run once.
+- D-020 [chat] The real-model pilot is postponed until an API key is available. M4 is closed without the pilot: the pilot and the budget calibration (D-019) move to a separate step "M4-pilot", to run once the key exists. Meanwhile:
+  1. M7a (pulled forward): benchmark expansion: 5–7 more apps (auth, expense tracker, blog, booking, shop; at least one with PostgreSQL), 30–50 bugs in total, mutation operators spread across apps, all passing validate.py.
+  2. M5a: the deterministic parts of M5, tested with the fake LLM: turning sandbox signals into findings, the Issue Manager (dedup), matching findings to ground truth.

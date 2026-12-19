@@ -1,7 +1,7 @@
 # Progress (maintained by Claude Code)
 
 ## Current milestone
-M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — accepted (2026-12-17). M3 — accepted (2026-12-17). M4 — planning
+M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — accepted (2026-12-17). M3 — accepted (2026-12-17). M4 — done without the pilot (D-020), awaiting acceptance. **M4-pilot: pending API key** (real-model pilot + budget calibration, D-019/D-020). Next: M7a (benchmark expansion), then M5a.
 
 ## Log
 <!-- After each task: date, milestone, what was done, how to verify, known issues -->
@@ -222,6 +222,36 @@ After the fixes: make lint && make test → 42 passed; make test-docker → 5 pa
 
 **Verify:** `make lint && make test` → 102 passed; `make validate` → 26/26; `make test-docker` → 22 passed.
 
+### 2026-12-19 — M4: LLM client, Fix Agent, LangGraph repair loop (work committed 2026-12-17 in f6daa6a, logged 2026-12-19)
+**Done:**
+- `backend/repair/llm/`: provider-agnostic client, OpenRouter first (OpenAI-compatible). Model profiles in `config/models.yaml` (`dev`, `candidate`): exact slug, pinned provider with `allow_fallbacks: false`, request params (D-019.3); profile chosen by `--model` or `LLM_MODEL`, never hard-coded. Every call (retries included) is logged to `llm_calls.jsonl`: model, provider, prompt/completion/cached tokens, latency, `usage.cost`, agent role, run id, attempt. Retry with backoff on transport errors (not counted in the budget). `total_spend()` sums cost across `experiments/runs/` for the $20 pilot cap (D-019.2).
+- `config/budget.yaml`: max_attempts 3, max_tokens 400k (prompt + completion, cached included, D-019.5), max_wall_time_s 1800, max_changed_files 3, max_tool_calls_per_attempt 25, pilot_cap_usd 20. Values are provisional until M4-pilot.
+- `backend/repair/agents/`: workspace-confined tools `list_files`, `read_file`, `search`, `edit_file`, `create_file`, `submit` (D-019.1: edit tools, the orchestrator builds the diff); protected/hidden paths are not visible or writable. Fix Agent tool loop. Feedback for the next attempt is built only from visible verification results (failure messages, build/server log tails), never from hidden tests or `evaluate()`.
+- `backend/repair/orchestrator/`: LangGraph graph fix → verify → decide (retry ≤ max_attempts). Input = `symptom_report` from bug.yaml + the frozen repro test in `.repair/repro/` (nothing else from bug.yaml). Over max_changed_files → REJECTED for that attempt (D-019.6). Run folder `experiments/runs/<run-id>/` (config.json, input/, baseline/, attempts/<n>/{transcript.json, patch.diff, verification/, feedback.md}, llm_calls.jsonl, state.json, result.json). `run_pilot()` re-runs an ERROR run once and reports ERROR runs separately (D-019.7). CLI: `uv run python -m repair.orchestrator [--model P] [--seeds 0 1 2] BUG-ID ...`. "Seed" = repetition index (D-019.4).
+- verification: failure messages and build/server log tails in `verification.json`; `workspace_diff()`.
+- Tests: 38 unit tests with a fake LLM (tool confinement, budget limits, spend cap, retry, ERROR handling, a leak canary proving hidden-test text never reaches a prompt); Docker tests with the real baseline/verify: the reference fix of **each of the 3 bugs** (built from `inject.patch` hunks as `edit_file` calls) → VERIFIED on attempt 1 with `result.json`; a wrong fix → NOT_VERIFIED after 3 FAILs, with the real Playwright failure in the next prompt.
+
+**Not done (D-020):** the real-model pilot on the 3 bugs and the budget calibration. They move to **M4-pilot**, which runs once an OpenRouter API key exists (`OPENROUTER_API_KEY` in `.env` is empty for now).
+
+**Verify:** `make lint && make test` → 140 passed (2026-12-19). `make test-docker`: **not re-run on 2026-12-19** (Docker was not running). The 2 original repair-loop Docker tests were run when f6daa6a was committed; the test now parametrized over the 3 bugs has not run in Docker yet. Its edit sequences were checked without Docker: applied to each injected copy, they give files identical to the correct app.
+
+**Known issues / notes:**
+- Budget values in `config/budget.yaml` are not calibrated yet (M4-pilot).
+- End-to-end with a real model on all 3 bugs is part of M4-pilot.
+
+**Architect-reviewer (M4, without the pilot per D-020): PASS WITH WARNINGS, no violations.**
+- Verified: lint and 139 unit tests; rule 8 logging (one JSONL line per call/retry/error with slug, provider, tokens, cost, latency, role, run id); no hard-coded model; only `symptom_report` reaches the agent (canary over all 3 bugs); `evaluate()`/hidden tests unreachable from agents and feedback; tool confinement; verdicts from `verify()`; no test weakened; `benchmark/hidden_tests/` untouched by f6daa6a; D-019.1–7 present; no scope beyond M4.
+- Warnings and what was done:
+  1. Real verify covered only BUG-TODO-002 → **fixed**: Docker test parametrized over BUG-TODO-001/002/003 (needs a Docker run, see Verify).
+  2. `max_wall_time_s` is checked only between attempts → kept; question Q19.
+  3. Budget running out on the last attempt gives NOT_VERIFIED, not BUDGET_EXHAUSTED → kept; question Q19.
+  4. An ERROR run could drop out of the pilot summary if its re-run hit the spend cap → **fixed** (`run.py` appends it before the re-run) + unit test (fails on the old code).
+  5. `except Exception` in `run_bug` turns programming errors into ERROR runs → kept: the full exception type and message are recorded in `result.json["error"]` and the pilot summary prints them, so a programming error is visible, not silently re-run as "infrastructure". Revisit if it hides something in M4-pilot.
+  6. Spend cap is lifetime over `experiments/runs/`, not per pilot → kept (stricter); question Q18.
+  7. `LLM_LOG_DIR` in `.env.example` was unused → **removed** (logs are always `<run_dir>/llm_calls.jsonl`).
+  8. progress.md accuracy (date, Docker result) → **fixed** in this entry.
+  9. Commit 3f59b76 also changed `docs/spec.md` (§6.5, §8). These were the architect's D-017 edits ("spec §6 and §8 are updated"), already in the working tree and included in that commit. Claude Code did not write them.
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 
@@ -286,3 +316,12 @@ I'd propose (a) (it uses data we already have and keeps hidden tests focused on 
 
 ### Q17 (2026-12-17) — RESOLVED (D-017) — Spec §6.5: diff path prefixes (from the M3 review)
 Should §6.5 state that patches must use standard git path prefixes (`a/`, `b/`, `/dev/null`)? That is how M3 now behaves: other prefixes are rejected as unparseable (D-016.7), because `git apply -p1` would otherwise strip an arbitrary first component and the tamper check would see different paths than git. The M4 patch generator must produce such diffs (it will, via `file_diff`).
+
+### Q18 (2026-12-19, from architect-reviewer M4) — Scope of the $20 spend cap
+D-019.2 says "across a pilot". The code sums `usage.cost` over **all** runs in `experiments/runs/` (lifetime cap). Once $20 is spent in total, every later run (including M7 experiments) is refused unless the runs dir changes. Proposal: keep the lifetime check for M4-pilot, and make the cap a per-experiment setting (a cap per runs directory/experiment id) when M7 experiments start.
+
+### Q19 (2026-12-19, from architect-reviewer M4) — Wall-time budget and status precedence
+(a) `max_wall_time_s` is checked only between attempts, so one attempt (agent loop + verify) can overrun it. Enforce it inside an attempt too (stop the tool loop)? (b) When the last attempt also exhausts tokens/time, the status is NOT_VERIFIED, not BUDGET_EXHAUSTED. Proposal: VERIFIED > BUDGET_EXHAUSTED (budget ran out before attempts did) > NOT_VERIFIED (all attempts used); i.e. keep the current rule and document it.
+
+### Q20 (2026-12-19, from architect-reviewer M4) — M4 Done-when under D-020
+Is "runs end-to-end on all 3 bugs" for closing M4 met by: fake LLM + real Docker baseline/verify on all 3 bugs (now one parametrized test), with the real-model run in M4-pilot?

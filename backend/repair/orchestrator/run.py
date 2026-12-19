@@ -183,9 +183,9 @@ def run_pilot(
                 result = run_bug(bug_id, profile, seed, runs_dir, **kwargs)
                 if result["status"] == "ERROR":
                     print(f"  ERROR ({result['error']}); re-running once", flush=True)
+                    results.append(result)  # kept even if the re-run is refused by the cap
                     retry = run_bug(bug_id, profile, seed, runs_dir, **kwargs)
                     retry["rerun_of"] = result["run_id"]
-                    results.append(result)
                     result = retry
             except SpendCapReached as e:
                 stopped = str(e)
