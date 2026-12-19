@@ -1,0 +1,30 @@
+diff --git a/app/api/import/route.ts b/app/api/import/route.ts
+index 1f646b1..42d44ff 100644
+--- a/app/api/import/route.ts
++++ b/app/api/import/route.ts
+@@ -9,10 +9,6 @@ export async function POST(req: Request) {
+     return jsonError('Send {"csv": "<text>"}', 400);
+   }
+   const { rows, errors } = parseCsv(body.csv);
+-  if (errors.length > 0) {
+-    const first = errors[0];
+-    return Response.json({ error: `Line ${first.line}: ${first.error}`, errors }, { status: 422 });
+-  }
+   if (rows.length === 0) {
+     return jsonError("Nothing to import", 400);
+   }
+diff --git a/app/import/page.tsx b/app/import/page.tsx
+index 287850f..e20703d 100644
+--- a/app/import/page.tsx
++++ b/app/import/page.tsx
+@@ -13,10 +13,6 @@ export default function ImportPage() {
+     setError(null);
+     setNotice(null);
+     const res = await sendJson("/api/import", { csv });
+-    if (!res.ok) {
+-      setError(await errorMessage(res));
+-      return;
+-    }
+     const data = await res.json();
+     setNotice(`Imported ${data.imported} expenses`);
+     setCsv("");

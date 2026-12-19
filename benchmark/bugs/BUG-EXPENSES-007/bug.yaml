@@ -1,0 +1,20 @@
+id: BUG-EXPENSES-007
+app: expenses
+mutation_operator: remove-error-message
+category: missing-error-message
+oracle: contract
+difficulty: medium
+description: >
+  The browser helper that turns an error response into text reads `data.message`
+  instead of `data.error`, so every page shows the generic "Something went wrong"
+  instead of the server's message.
+expected_behavior: >
+  The pages show the server's error message from {"error": "..."}, e.g. "Amount
+  must be a positive number with at most 2 decimal places".
+symptom_report: >
+  Whatever I get wrong in the add-expense form (an empty description, letters in
+  the amount), it only says "Something went wrong". It used to tell me what was
+  wrong.
+files:
+  - lib/client.ts
+line_range: [5, 5]

@@ -1,0 +1,22 @@
+id: BUG-EXPENSES-001
+app: expenses
+mutation_operator: remove-validation
+category: missing-validation
+oracle: implicit
+difficulty: medium
+description: >
+  Expense validation no longer checks the category. An unknown category is stored;
+  later, every view that looks up the category's label (month summary API and
+  page, expense list) throws a TypeError: HTTP 500 / a crashed page for that
+  month.
+expected_behavior: >
+  An expense with a category that is not one of food, transport, housing, fun,
+  other is rejected with HTTP 400 and "Unknown category" (via the API and in CSV
+  import), so the summary keeps working.
+symptom_report: >
+  I added an expense through the API with the category "snacks" (it isn't one of
+  the categories, my mistake). It was saved without complaint, and since then the
+  summary for that month fails with a server error.
+files:
+  - lib/validate.ts
+line_range: [43, 44]

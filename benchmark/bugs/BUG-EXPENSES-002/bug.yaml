@@ -1,0 +1,20 @@
+id: BUG-EXPENSES-002
+app: expenses
+mutation_operator: weaken-validation
+category: missing-validation
+oracle: contract
+difficulty: medium
+description: >
+  The amount pattern allows any number of decimal places instead of at most two.
+  An amount like 12.345 is accepted and silently rounded to whole grosze.
+expected_behavior: >
+  An amount with more than two decimal places is rejected with HTTP 400 and
+  "Amount must be a positive number with at most 2 decimal places"; the form shows
+  it and nothing is saved.
+symptom_report: >
+  I typed 12.345 as the amount by accident and the expense was saved as 12.35
+  without any warning. I expected an amount with three decimal places to be
+  rejected.
+files:
+  - lib/money.ts
+line_range: [2, 2]

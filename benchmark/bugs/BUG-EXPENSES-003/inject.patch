@@ -1,0 +1,39 @@
+diff --git a/lib/csv.ts b/lib/csv.ts
+index 1972674..422868a 100644
+--- a/lib/csv.ts
++++ b/lib/csv.ts
+@@ -46,24 +46,17 @@ export function parseCsv(text: string): { rows: ExpenseInput[]; errors: LineErro
+     if (raw.trim() === "" || (index === 0 && raw.toLowerCase().startsWith("date,"))) {
+       return;
+     }
+-    try {
+-      const fields = splitFields(raw);
+-      if (fields.length !== 4) {
+-        throw new CsvError(`expected 4 fields, found ${fields.length}`);
+-      }
+-      const [date, description, amount, category] = fields;
+-      const result = validateExpense({ date, description, amount, category: category.trim() });
+-      if (!result.ok) {
+-        errors.push({ line, error: result.error });
+-        return;
+-      }
+-      rows.push(result.value);
+-    } catch (e) {
+-      if (!(e instanceof CsvError)) {
+-        throw e;
+-      }
+-      errors.push({ line, error: e.message });
++    const fields = splitFields(raw);
++    if (fields.length !== 4) {
++      throw new CsvError(`expected 4 fields, found ${fields.length}`);
++    }
++    const [date, description, amount, category] = fields;
++    const result = validateExpense({ date, description, amount, category: category.trim() });
++    if (!result.ok) {
++      errors.push({ line, error: result.error });
++      return;
+     }
++    rows.push(result.value);
+   });
+   return { rows, errors };
+ }

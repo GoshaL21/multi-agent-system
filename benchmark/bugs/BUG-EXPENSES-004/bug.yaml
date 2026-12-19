@@ -1,0 +1,18 @@
+id: BUG-EXPENSES-004
+app: expenses
+mutation_operator: remove-null-check
+category: unhandled-exception
+oracle: implicit
+difficulty: easy
+description: >
+  PATCH /api/expenses/[id] no longer checks that the expense exists. For an
+  unknown id, reading the missing expense's fields throws a TypeError: HTTP 500.
+expected_behavior: >
+  PATCH for an expense id that does not exist answers HTTP 404 with
+  {"error": "Expense not found"}.
+symptom_report: >
+  Our budgeting script tried to update an expense that had already been deleted
+  and got 500 Internal Server Error instead of a 404.
+files:
+  - app/api/expenses/[id]/route.ts
+line_range: [12, 13]

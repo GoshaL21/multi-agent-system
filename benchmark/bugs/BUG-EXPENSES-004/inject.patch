@@ -1,0 +1,14 @@
+diff --git a/app/api/expenses/[id]/route.ts b/app/api/expenses/[id]/route.ts
+index 959de4e..0cb7925 100644
+--- a/app/api/expenses/[id]/route.ts
++++ b/app/api/expenses/[id]/route.ts
+@@ -10,9 +10,6 @@ type Context = { params: Promise<{ id: string }> };
+ export async function PATCH(req: Request, { params }: Context) {
+   const { id } = await params;
+   const existing = findExpense(id);
+-  if (!existing) {
+-    return notFound();
+-  }
+   const body = await readJsonObject(req);
+   if (!body) {
+     return jsonError("Request body must be a JSON object", 400);

@@ -1,0 +1,11 @@
+diff --git a/lib/money.ts b/lib/money.ts
+index 796f899..11b66a3 100644
+--- a/lib/money.ts
++++ b/lib/money.ts
+@@ -1,5 +1,5 @@
+ // Amounts are entered as "12.50" or "12,50" (PLN) and stored as whole grosze (cents).
+-const AMOUNT = /^\d{1,7}(\.\d{1,2})?$/;
++const AMOUNT = /^\d{1,7}(\.\d+)?$/;
+ 
+ export function parseAmount(value: unknown): number | null {
+   const text =

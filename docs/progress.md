@@ -298,6 +298,23 @@ After the fixes: make lint && make test → 42 passed; make test-docker → 5 pa
 
 **Notes:** M7a progress: 17/40 bugs. 2-file bugs: 2 of 5.
 
+### 2026-12-19 — M7a step 3: `expenses` app (7 bugs)
+**Done:**
+- `benchmark/apps/expenses`: expenses per month (amounts in grosze), categories, month summary (API + page), PATCH/DELETE, all-or-nothing CSV import (quoted fields). Regression: 11 Vitest (amount parsing incl. 0.01 / 9 999 999.99 / comma, CSV quoting, routes) + 8 Playwright.
+  | Bug | Operator | Category | Oracle | Difficulty | Where |
+  |---|---|---|---|---|---|
+  | 001 | remove-validation | missing-validation | implicit | medium | category check; the crash shows up later in the summary/list |
+  | 002 | weaken-validation | missing-validation | contract | medium | amount pattern allows >2 decimals (silent rounding) |
+  | 003 | remove-try-catch | unhandled-exception | implicit | medium | per-line CsvError handling in the CSV parser |
+  | 004 | remove-null-check | unhandled-exception | implicit | easy | PATCH on an unknown id |
+  | 005 | wrong-status-code | wrong-status-code | implicit | easy | PATCH validation 400 → 500 |
+  | 006 | ignore-error-response | frontend-backend-error-mismatch | contract | hard | **2 files**: API ignores parser line errors + import page ignores `res.ok` |
+  | 007 | remove-error-message | missing-error-message | contract | medium | browser helper reads `data.message` instead of `data.error` |
+
+**Verify:** `make sandbox-test APP=benchmark/apps/expenses` → 11 + 8 pass; `validate.py --app expenses` → 62/62 (incl. both one-file partial fixes of 006 failing hidden tests); `make test` → 217 passed.
+
+**Notes:** M7a progress: 24/40 bugs. 2-file bugs: 3 of 5.
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 

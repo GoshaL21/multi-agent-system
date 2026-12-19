@@ -1,0 +1,13 @@
+diff --git a/lib/client.ts b/lib/client.ts
+index ace03fd..e1a76ce 100644
+--- a/lib/client.ts
++++ b/lib/client.ts
+@@ -2,7 +2,7 @@
+ export async function errorMessage(res: Response): Promise<string> {
+   try {
+     const data = await res.json();
+-    return typeof data.error === "string" ? data.error : "Something went wrong";
++    return typeof data.message === "string" ? data.message : "Something went wrong";
+   } catch {
+     return "Something went wrong";
+   }

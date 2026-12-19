@@ -1,0 +1,24 @@
+id: BUG-EXPENSES-006
+app: expenses
+mutation_operator: ignore-error-response
+category: frontend-backend-error-mismatch
+oracle: contract
+difficulty: hard
+description: >
+  Errors are ignored on both sides of the CSV import. The API ignores the
+  parser's line errors and imports only the valid lines (HTTP 201), and the
+  import page no longer checks the response status, so an error answer is shown
+  as "Imported undefined expenses". Fixing one side alone is not enough.
+expected_behavior: >
+  If any line is invalid, the API imports nothing and answers HTTP 422 with
+  "Line <n>: <reason>"; the import page shows that message (data-testid=
+  "import-error") and no success notice.
+symptom_report: >
+  I imported a CSV with five expenses and the page said "Imported 4 expenses"
+  with no explanation: one line had a typo in the amount and was silently dropped.
+  Another time, when every line was wrong, it said "Imported undefined
+  expenses".
+files:
+  - app/api/import/route.ts
+  - app/import/page.tsx
+line_range: [11, 12]

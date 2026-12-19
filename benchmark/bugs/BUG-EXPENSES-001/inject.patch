@@ -1,0 +1,14 @@
+diff --git a/lib/validate.ts b/lib/validate.ts
+index b0c37df..6b1be57 100644
+--- a/lib/validate.ts
++++ b/lib/validate.ts
+@@ -41,9 +41,6 @@ export function validateExpense(body: Record<string, unknown>): Result<ExpenseIn
+     return fail("Amount must be a positive number with at most 2 decimal places");
+   }
+   const category = body.category as Category;
+-  if (!isCategory(category)) {
+-    return fail("Unknown category");
+-  }
+   const date = parseDate(body.date);
+   if (!date) {
+     return fail("Date must be a calendar date like 2030-05-01");
