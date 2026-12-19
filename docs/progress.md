@@ -332,6 +332,25 @@ After the fixes: make lint && make test → 42 passed; make test-docker → 5 pa
 
 **Notes:** M7a progress: 30/40 bugs. 2-file bugs: 4 of 5.
 
+### 2026-12-19 — M7a step 5: `shop` app (8 bugs)
+**Done:**
+- `benchmark/apps/shop`: products with stock (admin API to add/remove), cart in a cookie, quantity changes, checkout with coupons, order page. Regression: 8 Vitest + 8 Playwright (positive boundaries: whole stock, 99 items, last items, lower-case coupon).
+  | Bug | Operator | Category | Oracle | Difficulty | Where |
+  |---|---|---|---|---|---|
+  | 001 | remove-validation | missing-validation | contract | hard | **2 files**: quantity check in POST /api/cart and PATCH /api/cart/[id] |
+  | 002 | remove-validation | missing-validation | implicit | easy | coupon must be text (TypeError → 500) |
+  | 003 | weaken-validation | missing-validation | contract | medium | stock check ignores what is already in the cart |
+  | 004 | remove-try-catch | unhandled-exception | implicit | medium | unreadable cart cookie → 500 |
+  | 005 | remove-null-check | unhandled-exception | implicit | medium | removed product in the cart → 500 |
+  | 006 | wrong-status-code | wrong-status-code | implicit | medium | out of stock at checkout → 500 instead of 409 |
+  | 007 | ignore-error-response | frontend-backend-error-mismatch | contract | easy | "Add to cart" says "Added" on errors |
+  | 008 | remove-error-message | missing-error-message | contract | easy | checkout errors become "Invalid checkout request" |
+- `validate.py`: one-file variant names now use the full path. Both SHOP-001 files are `route.ts`, and the base names collided.
+
+**Verify:** `make sandbox-test APP=benchmark/apps/shop` → 8 + 8 pass; `validate.py --app shop` → 70/70; `make lint && make test` pass.
+
+**Notes:** M7a progress: 38/40 bugs. 2-file bugs: 5 of 5 (BOOKING-008, AUTH-006, EXPENSES-006, BLOG-004, SHOP-001).
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 

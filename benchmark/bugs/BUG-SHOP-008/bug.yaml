@@ -1,0 +1,19 @@
+id: BUG-SHOP-008
+app: shop
+mutation_operator: remove-error-message
+category: missing-error-message
+oracle: contract
+difficulty: easy
+description: >
+  Checkout answers every validation error (email, coupon) with the generic
+  "Invalid checkout request" instead of the specific message.
+expected_behavior: >
+  A rejected checkout returns HTTP 400 with the specific reason (e.g. "Unknown
+  coupon code FREE", "Enter a valid email address"), and the cart page shows it.
+symptom_report: >
+  When I type a coupon code that doesn't exist, the checkout only says "Invalid
+  checkout request". I can't tell whether the problem is the coupon, my email or
+  something else.
+files:
+  - app/api/checkout/route.ts
+line_range: [12, 12]

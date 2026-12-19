@@ -1,0 +1,19 @@
+id: BUG-SHOP-007
+app: shop
+mutation_operator: ignore-error-response
+category: frontend-backend-error-mismatch
+oracle: contract
+difficulty: easy
+description: >
+  The "Add to cart" form no longer checks the response status. When the API
+  rejects the request (not enough stock, invalid quantity) the page still says
+  "Added <n> × <name> to the cart".
+expected_behavior: >
+  When adding to the cart fails, the product shows the server's message
+  (data-testid="status-<id>", role alert) instead of the success text.
+symptom_report: >
+  When I try to add more items than are in stock, the page says "Added 5 × Mug to
+  the cart", but the cart stays empty.
+files:
+  - app/add-to-cart.tsx
+line_range: [13, 14]

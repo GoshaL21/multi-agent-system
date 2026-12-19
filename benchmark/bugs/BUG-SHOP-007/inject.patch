@@ -1,0 +1,15 @@
+diff --git a/app/add-to-cart.tsx b/app/add-to-cart.tsx
+index dc03a6e..0c7ad6f 100644
+--- a/app/add-to-cart.tsx
++++ b/app/add-to-cart.tsx
+@@ -11,10 +11,6 @@ export default function AddToCart({ id, name }: { id: string; name: string }) {
+     event.preventDefault();
+     setStatus(null);
+     const res = await sendJson("/api/cart", { productId: id, qty: Number(qty) });
+-    if (!res.ok) {
+-      setStatus({ ok: false, text: await errorMessage(res) });
+-      return;
+-    }
+     setStatus({ ok: true, text: `Added ${qty} × ${name} to the cart` });
+   }
+ 

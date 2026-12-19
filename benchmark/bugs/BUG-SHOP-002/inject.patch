@@ -1,0 +1,14 @@
+diff --git a/lib/checkout.ts b/lib/checkout.ts
+index 7274336..f927525 100644
+--- a/lib/checkout.ts
++++ b/lib/checkout.ts
+@@ -16,9 +16,6 @@ export function validateCheckout(body: Record<string, unknown>): Result<Checkout
+     return { ok: false, error: "Enter a valid email address" };
+   }
+   const coupon = body.coupon as string | undefined;
+-  if (coupon !== undefined && typeof coupon !== "string") {
+-    return { ok: false, error: "Coupon code must be text" };
+-  }
+   const code = coupon?.trim().toUpperCase() ?? "";
+   if (code !== "" && !(code in COUPONS)) {
+     return { ok: false, error: `Unknown coupon code ${code}` };

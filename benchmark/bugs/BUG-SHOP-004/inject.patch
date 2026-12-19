@@ -1,0 +1,19 @@
+diff --git a/lib/cart.ts b/lib/cart.ts
+index 85d6e8b..ceb9156 100644
+--- a/lib/cart.ts
++++ b/lib/cart.ts
+@@ -18,12 +18,8 @@ export function readCart(req: Request): CartItem[] {
+   if (!raw) {
+     return [];
+   }
+-  try {
+-    const items: unknown = JSON.parse(decodeURIComponent(raw));
+-    return Array.isArray(items) ? items.filter(isCartItem) : [];
+-  } catch {
+-    return []; // a cookie we can't read is an empty cart
+-  }
++  const items: unknown = JSON.parse(decodeURIComponent(raw));
++  return Array.isArray(items) ? items.filter(isCartItem) : [];
+ }
+ 
+ export function cartCookie(items: CartItem[]): string {

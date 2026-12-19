@@ -1,0 +1,20 @@
+id: BUG-SHOP-006
+app: shop
+mutation_operator: wrong-status-code
+category: wrong-status-code
+oracle: implicit
+difficulty: medium
+description: >
+  Checkout no longer maps OutOfStockError to a response: when the stock ran out
+  after the items were put in the cart, the error is re-thrown and the API answers
+  HTTP 500 instead of 409.
+expected_behavior: >
+  Checkout with more items than are left answers HTTP 409 with "Only <n> left of
+  <name>"; nothing is taken out of stock and the cart page shows the message.
+symptom_report: >
+  Two customers bought the last items at the same time. The second one got a 500
+  Internal Server Error at checkout instead of a message that the item is no longer
+  available.
+files:
+  - app/api/checkout/route.ts
+line_range: [23, 24]

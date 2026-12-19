@@ -1,0 +1,14 @@
+diff --git a/lib/cart.ts b/lib/cart.ts
+index 85d6e8b..82132a4 100644
+--- a/lib/cart.ts
++++ b/lib/cart.ts
+@@ -34,9 +34,6 @@ export function cartLines(items: CartItem[]): { lines: CartLine[]; total: number
+   const lines: CartLine[] = [];
+   for (const item of items) {
+     const product = productById(item.id);
+-    if (!product) {
+-      continue; // the product was removed from the shop
+-    }
+     const { id, name, price } = product;
+     lines.push({ id, name, price, qty: item.qty, lineTotal: price * item.qty });
+   }

@@ -1,0 +1,20 @@
+id: BUG-SHOP-003
+app: shop
+mutation_operator: weaken-validation
+category: missing-validation
+oracle: contract
+difficulty: medium
+description: >
+  The stock check when adding to the cart compares only the newly added quantity
+  with the stock and ignores what is already in the cart. Repeated adds can put
+  more items in the cart than exist; the problem only shows at checkout.
+expected_behavior: >
+  Adding to the cart is rejected with HTTP 409 and "Only <n> left of <name>" when
+  the quantity already in the cart plus the new quantity exceeds the stock; the
+  product list shows the message.
+symptom_report: >
+  A product had 3 in stock. I added 2 to the cart, then 2 more, and both times it
+  said "Added". Only at checkout did it tell me there were not enough.
+files:
+  - app/api/cart/route.ts
+line_range: [28, 28]

@@ -1,0 +1,18 @@
+id: BUG-SHOP-002
+app: shop
+mutation_operator: remove-validation
+category: missing-validation
+oracle: implicit
+difficulty: easy
+description: >
+  Checkout no longer checks that the coupon code is text. A number, boolean or
+  list reaches coupon.trim(), which throws a TypeError: HTTP 500.
+expected_behavior: >
+  A coupon that is not a string is rejected with HTTP 400 and "Coupon code must be
+  text"; no order is placed.
+symptom_report: >
+  A mobile client sent the coupon code as a number (10) and the checkout endpoint
+  answered 500 Internal Server Error.
+files:
+  - lib/checkout.ts
+line_range: [18, 19]

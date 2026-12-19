@@ -1,0 +1,13 @@
+diff --git a/app/api/cart/route.ts b/app/api/cart/route.ts
+index abe0c10..81bb554 100644
+--- a/app/api/cart/route.ts
++++ b/app/api/cart/route.ts
+@@ -25,7 +25,7 @@ export async function POST(req: Request) {
+ 
+   const items = readCart(req);
+   const inCart = items.find((i) => i.id === product.id)?.qty ?? 0;
+-  if (inCart + qty > product.stock) {
++  if (qty > product.stock) {
+     return jsonError(`Only ${product.stock} left of ${product.name}`, 409);
+   }
+   const updated = setQty(items, product.id, inCart + qty);

@@ -1,0 +1,13 @@
+diff --git a/app/api/checkout/route.ts b/app/api/checkout/route.ts
+index f848d7f..627fdaf 100644
+--- a/app/api/checkout/route.ts
++++ b/app/api/checkout/route.ts
+@@ -9,7 +9,7 @@ export async function POST(req: Request) {
+   }
+   const result = validateCheckout(body);
+   if (!result.ok) {
+-    return jsonError(result.error, 400);
++    return jsonError("Invalid checkout request", 400);
+   }
+   const { lines } = cartLines(readCart(req));
+   if (lines.length === 0) {

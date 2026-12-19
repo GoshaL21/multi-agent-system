@@ -1,0 +1,28 @@
+diff --git a/app/api/cart/[productId]/route.ts b/app/api/cart/[productId]/route.ts
+index 5648239..b1809c6 100644
+--- a/app/api/cart/[productId]/route.ts
++++ b/app/api/cart/[productId]/route.ts
+@@ -12,9 +12,6 @@ export async function PATCH(req: Request, { params }: Context) {
+     return jsonError("Request body must be a JSON object", 400);
+   }
+   const qty = body.qty as number;
+-  if (!Number.isInteger(qty) || qty < 0 || qty > MAX_QTY) {
+-    return jsonError(`Quantity must be a whole number from 0 to ${MAX_QTY}`, 400);
+-  }
+   const product = productById(productId);
+   if (!product) {
+     return jsonError("Product not found", 404);
+diff --git a/app/api/cart/route.ts b/app/api/cart/route.ts
+index abe0c10..c63fefd 100644
+--- a/app/api/cart/route.ts
++++ b/app/api/cart/route.ts
+@@ -15,9 +15,6 @@ export async function POST(req: Request) {
+     return jsonError("Request body must be a JSON object", 400);
+   }
+   const qty = body.qty as number;
+-  if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) {
+-    return jsonError(`Quantity must be a whole number from 1 to ${MAX_QTY}`, 400);
+-  }
+   const product = productById(String(body.productId));
+   if (!product) {
+     return jsonError("Product not found", 404);

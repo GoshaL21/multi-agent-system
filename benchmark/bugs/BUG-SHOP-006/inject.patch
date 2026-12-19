@@ -1,0 +1,14 @@
+diff --git a/app/api/checkout/route.ts b/app/api/checkout/route.ts
+index f848d7f..a79b4ee 100644
+--- a/app/api/checkout/route.ts
++++ b/app/api/checkout/route.ts
+@@ -21,9 +21,6 @@ export async function POST(req: Request) {
+     const clear = `${CART_COOKIE}=; Path=/; SameSite=Lax; Max-Age=0`;
+     return Response.json(order, { status: 201, headers: { "Set-Cookie": clear } });
+   } catch (e) {
+-    if (e instanceof OutOfStockError) {
+-      return jsonError(e.message, 409);
+-    }
+     throw e;
+   }
+ }

@@ -1,0 +1,20 @@
+id: BUG-SHOP-004
+app: shop
+mutation_operator: remove-try-catch
+category: unhandled-exception
+oracle: implicit
+difficulty: medium
+description: >
+  Reading the cart cookie no longer catches decoding/parsing errors. A cart cookie
+  that is not valid (URL-encoded) JSON, e.g. from an older version of the shop,
+  makes every cart request and checkout fail with HTTP 500.
+expected_behavior: >
+  A cart cookie that cannot be read is treated as an empty cart: GET /api/cart
+  answers 200 with no lines, and adding to the cart works and replaces it.
+symptom_report: >
+  After the last update, customers who still had a cart from the old version of
+  the shop see "Could not load the cart", and adding anything to the cart fails
+  with a server error.
+files:
+  - lib/cart.ts
+line_range: [20, 22]

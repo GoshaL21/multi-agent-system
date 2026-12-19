@@ -17,6 +17,7 @@ that may mount benchmark/hidden_tests (read-only, never copied or built into an
 image). Repro tests go to the workspace's .repair/repro/<BUG-ID>/, as in a run.
 """
 
+import re
 import shutil
 import sys
 import tempfile
@@ -126,7 +127,8 @@ def validate(bug_ids: list[str]) -> list[Check]:
             if len(files) < 2:
                 continue
             for fixed in files:  # D-021.2: fixing one file alone is not enough
-                name = f"{bug_id}-only-{Path(fixed).name}-fixed"
+                # Full path, not the base name: two files may both be route.ts.
+                name = f"{bug_id}-only-{re.sub(r'[^A-Za-z0-9.]+', '_', fixed)}-fixed"
                 workspace = root / "ws" / name
                 inject(bug_id, workspace)
                 shutil.copy(APPS_DIR / bugs[bug_id]["app"] / fixed, workspace / fixed)

@@ -1,0 +1,20 @@
+id: BUG-SHOP-005
+app: shop
+mutation_operator: remove-null-check
+category: unhandled-exception
+oracle: implicit
+difficulty: medium
+description: >
+  Building the cart lines no longer skips products that were removed from the
+  shop. Destructuring the missing product throws a TypeError, so the cart and the
+  checkout fail with HTTP 500 for anyone who has such a product in the cart.
+expected_behavior: >
+  Products that no longer exist are left out of the cart: GET /api/cart answers 200
+  with the remaining lines, the cart page shows them and checkout works for them.
+symptom_report: >
+  We removed a product from the shop. Customers who had it in their cart now get
+  an error on the cart page ("Could not load the cart") and can't check out at
+  all.
+files:
+  - lib/cart.ts
+line_range: [36, 37]
