@@ -22,11 +22,12 @@ tools/validate.py           check every bug (see below)
 | `app` | directory name in `apps/` |
 | `mutation_operator` | operator used to create the bug (table below) |
 | `category` | IHE sub-class from spec §2: `missing-validation`, `unhandled-exception`, `wrong-status-code`, `missing-error-message`, `frontend-backend-error-mismatch` |
+| `difficulty` | `easy` / `medium` / `hard` (D-021.2): rough effort of the fix; `hard` = several files or a non-local cause |
 | `oracle` | which oracle reveals the bug (spec §3): `implicit` (5xx, uncaught exception, crash, blank page, hang) or `contract` (invalid input must give 4xx **and** a visible error message; no crash/5xx needed to be wrong). Used to split detection results by oracle type. |
 | `description` | what the mutation does (ground truth, hidden) |
 | `expected_behavior` | correct behaviour (hidden) |
 | `symptom_report` | user-style description of the observable symptom only: no file, line or cause. The only part of `bug.yaml` passed to agents (repair-only mode). |
-| `files` | files changed by the patch, relative to the app root |
+| `files` | files changed by the patch, relative to the app root. With several files, every one of them must be fixed (checked by `validate.py`, D-021.2) |
 | `line_range` | `[start, end]` in `files[0]`, **in the buggy (injected) version**. Used for diagnosis accuracy. |
 
 `line_range` conventions (checked by `test_inject.py` against the patch):
@@ -42,6 +43,12 @@ tools/validate.py           check every bug (see below)
 | `ignore-error-response` | remove a frontend check of `res.ok`, so error responses are treated as success |
 | `remove-try-catch` | remove error handling around code that can throw on bad input |
 | `remove-null-check` | remove a null/undefined guard |
+| `weaken-validation` | loosen a check instead of removing it (off-by-one boundary, one condition dropped) |
+| `remove-error-message` | the error still happens, but its message no longer reaches the user |
+
+Operators repeat across apps. Within one app, bugs differ in location and shape:
+their patches never change the same lines (checked by `test_inject.py`, D-021.1),
+and there are no near-duplicates such as two identical status swaps.
 
 ## Rules for a valid bug (checked by `validate.py`)
 
@@ -59,11 +66,29 @@ pass on both the correct and the buggy app, so an over-strict fix fails them
 Repro and hidden tests use unique titles and never count list items (the
 in-memory store is shared by parallel workers).
 
+## Apps
+
+| App | Storage | Bugs |
+|---|---|---|
+| `todo` | in memory | 3 |
+| `booking` | PostgreSQL (`.repair.yml`: `database: postgres`) | 8 |
+
+**PostgreSQL apps** (D-022): `.repair.yml` with `database: postgres` makes the
+sandbox add its own `db` service (`backend/repair/sandbox/docker/compose.db.yml`:
+pinned `postgres:17.12-alpine`, tmpfs data, same internal network, non-root,
+read-only) and set `DATABASE_URL` for the server. Every sandbox starts with an
+empty database. The app creates its schema once at server start
+(`instrumentation.ts`, under an advisory lock; D-021.5), never lazily per request.
+Unit tests of such an app test plain modules only; database behaviour is covered
+by the e2e tests. Tests use a random far-future day per test so that rows never
+collide (the database is shared by the tests of one sandbox).
+
 ## Running
 
 ```
-make validate                                     # all bugs, in Docker (~1.5 min warm for 3 bugs)
+make validate                                     # all bugs, in Docker (~30 s per bug warm)
 uv run python benchmark/tools/validate.py BUG-TODO-001
+uv run python benchmark/tools/validate.py --app booking  # all bugs of one app
 uv run python benchmark/tools/inject.py BUG-TODO-001 /tmp/work
 make sandbox-test APP=benchmark/apps/todo         # run an app's own suites in the sandbox
 ```

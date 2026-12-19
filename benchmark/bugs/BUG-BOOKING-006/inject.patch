@@ -1,0 +1,13 @@
+diff --git a/lib/bookings.ts b/lib/bookings.ts
+index 1b2cc68..8102059 100644
+--- a/lib/bookings.ts
++++ b/lib/bookings.ts
+@@ -74,7 +74,7 @@ export async function listBookingsOn(date: string, roomId?: number): Promise<Boo
+ export async function createBooking(input: BookingInput): Promise<Booking> {
+   const room = await getRoom(input.roomId);
+   if (!room) {
+-    throw new HttpError(404, `Room ${input.roomId} does not exist`);
++    throw new Error(`Room ${input.roomId} does not exist`);
+   }
+ 
+   if (input.attendees > room.capacity) {

@@ -1,0 +1,13 @@
+diff --git a/lib/validate.ts b/lib/validate.ts
+index 284a425..befc0f4 100644
+--- a/lib/validate.ts
++++ b/lib/validate.ts
+@@ -62,7 +62,7 @@ export function validateBooking(body: Record<string, unknown>): Result<BookingIn
+     return fail("Attendees must be a whole number, at least 1");
+   }
+   const minutes = (end.getTime() - start.getTime()) / 60_000;
+-  if (minutes <= 0) {
++  if (minutes < 0) {
+     return fail("The end time must be after the start time");
+   }
+   if (minutes > MAX_DURATION_MINUTES) {

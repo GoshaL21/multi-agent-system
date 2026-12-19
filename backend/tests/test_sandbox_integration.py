@@ -201,3 +201,35 @@ def test_build_step_has_no_network(tmp_path):
             sb.build()
     assert "NO-NETWORK" in (tmp_path / "run" / "build-server.log").read_text()
     assert leftovers(sb.project) == []
+
+
+def test_booking_app_with_postgres(tmp_path):
+    """D-022: the sandbox-owned database starts with the app, hardened, on the internal
+    network, empty for every sandbox, and is removed at teardown."""
+    workspace = create_workspace(BENCHMARK_DIR / "apps" / "booking", tmp_path / "ws")
+    with Sandbox(workspace, tmp_path / "run", name="it-booking") as sb:
+        sb.build()
+        sb.start()
+        e2e = sb.run_playwright("regression-e2e")
+        db_id = docker(
+            "ps",
+            "-q",
+            "--filter",
+            f"label=com.docker.compose.project={sb.project}",
+            "--filter",
+            "label=com.docker.compose.service=db",
+        ).strip()
+        info = json.loads(docker("inspect", db_id))[0]
+        host = info["HostConfig"]
+        assert info["Config"]["User"] == "70:70"
+        assert host["ReadonlyRootfs"] is True
+        assert host["CapDrop"] == ["ALL"]
+        assert "no-new-privileges:true" in host["SecurityOpt"]
+        assert not host["PortBindings"]
+        assert "/var/lib/postgresql/data" in host["Tmpfs"]
+        network = next(iter(info["NetworkSettings"]["Networks"]))
+        assert json.loads(docker("network", "inspect", network))[0]["Internal"] is True
+        project = sb.project
+    assert e2e.all_pass and e2e.passed == 10, e2e.summary()
+    assert (tmp_path / "run" / "db.log").is_file()
+    assert leftovers(project) == []

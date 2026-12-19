@@ -1,6 +1,7 @@
 """Validate benchmark bugs (spec §8 validity requirements) with the sandbox.
 
 Usage: validate.py [BUG-ID ...]   (default: all bugs in benchmark/bugs/)
+       validate.py --app APP        (all bugs of one app)
 
 Correct app (once per app): regression (Vitest + Playwright), every selected
 bug's repro test and hidden tests PASS.
@@ -8,6 +9,8 @@ Each bug (inject.patch applied): regression PASSES, the repro test FAILS, at
 least one hidden test FAILS. A bug with zero hidden tests is invalid (D-011).
 Hidden tests must include >= 1 positive case (title starts with "positive:"),
 which passes on the correct app and with the bug (D-017).
+A bug whose patch changes several files must need all of them fixed (D-021.2):
+for each file, the bug with only that file restored still fails a hidden test.
 
 This is evaluation tooling: it uses Sandbox(mode="evaluation"), the only mode
 that may mount benchmark/hidden_tests (read-only, never copied or built into an
@@ -19,7 +22,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from inject import BUGS_DIR, bug_dir, copy_app, inject, load_bug
+from inject import APPS_DIR, BUGS_DIR, bug_dir, copy_app, inject, load_bug
 from repair.sandbox import Sandbox, SandboxError, TestRun
 from repair.sandbox.workspace import HIDDEN_DIR
 
@@ -117,11 +120,37 @@ def validate(bug_ids: list[str]) -> list[Check]:
                     ("hidden", "playwright", HIDDEN_DIR / bug_id, "fail"),
                 ],
             )
+
+        for bug_id in bug_ids:
+            files = bugs[bug_id]["files"]
+            if len(files) < 2:
+                continue
+            for fixed in files:  # D-021.2: fixing one file alone is not enough
+                name = f"{bug_id}-only-{Path(fixed).name}-fixed"
+                workspace = root / "ws" / name
+                inject(bug_id, workspace)
+                shutil.copy(APPS_DIR / bugs[bug_id]["app"] / fixed, workspace / fixed)
+                checks += run_variant(
+                    name,
+                    workspace,
+                    root / "runs",
+                    [("hidden", "playwright", HIDDEN_DIR / bug_id, "fail")],
+                )
     return checks
 
 
 def main(argv: list[str]) -> int:
-    bug_ids = argv or sorted(p.name for p in BUGS_DIR.iterdir() if (p / "bug.yaml").is_file())
+    all_bugs = sorted(p.name for p in BUGS_DIR.iterdir() if (p / "bug.yaml").is_file())
+    if argv[:1] == ["--app"]:
+        if len(argv) != 2:
+            print("usage: validate.py --app APP", file=sys.stderr)
+            return 2
+        bug_ids = [b for b in all_bugs if load_bug(b)["app"] == argv[1]]
+        if not bug_ids:
+            print(f"error: no bugs for app {argv[1]!r}", file=sys.stderr)
+            return 2
+    else:
+        bug_ids = argv or all_bugs
     try:
         for bug_id in bug_ids:
             bug_dir(bug_id)

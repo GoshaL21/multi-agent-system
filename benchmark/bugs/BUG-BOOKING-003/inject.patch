@@ -1,0 +1,46 @@
+diff --git a/lib/bookings.ts b/lib/bookings.ts
+index 1b2cc68..f808de7 100644
+--- a/lib/bookings.ts
++++ b/lib/bookings.ts
+@@ -81,27 +81,20 @@ export async function createBooking(input: BookingInput): Promise<Booking> {
+     throw new HttpError(422, `${room.name} fits at most ${room.capacity} people`);
+   }
+ 
+-  try {
+-    const [row] = await query<{ id: string }>(
+-      `INSERT INTO bookings (room_id, title, starts_at, ends_at, attendees)
+-       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+-      [room.id, input.title, input.start, input.end, input.attendees],
+-    );
+-    return {
+-      id: row.id,
+-      roomId: room.id,
+-      roomName: room.name,
+-      title: input.title,
+-      start: minutes(input.start),
+-      end: minutes(input.end),
+-      attendees: input.attendees,
+-    };
+-  } catch (e) {
+-    if (isPgError(e, "23P01")) {
+-      throw new HttpError(409, `${room.name} is already booked at that time`);
+-    }
+-    throw e;
+-  }
++  const [row] = await query<{ id: string }>(
++    `INSERT INTO bookings (room_id, title, starts_at, ends_at, attendees)
++     VALUES ($1, $2, $3, $4, $5) RETURNING id`,
++    [room.id, input.title, input.start, input.end, input.attendees],
++  );
++  return {
++    id: row.id,
++    roomId: room.id,
++    roomName: room.name,
++    title: input.title,
++    start: minutes(input.start),
++    end: minutes(input.end),
++    attendees: input.attendees,
++  };
+ }
+ 
+ export async function deleteBooking(id: string): Promise<boolean> {

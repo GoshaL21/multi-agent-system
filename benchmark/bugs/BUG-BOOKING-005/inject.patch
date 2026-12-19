@@ -1,0 +1,13 @@
+diff --git a/app/api/bookings/route.ts b/app/api/bookings/route.ts
+index a2f9748..47e1d5c 100644
+--- a/app/api/bookings/route.ts
++++ b/app/api/bookings/route.ts
+@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
+ export async function GET(req: Request) {
+   const date = parseDate(new URL(req.url).searchParams.get("date"));
+   if (!date) {
+-    return jsonError("date must be a calendar date like 2030-05-01", 400);
++    return Response.json({ error: "date must be a calendar date like 2030-05-01" });
+   }
+   return Response.json(await listBookingsOn(date));
+ }

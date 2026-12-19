@@ -1,0 +1,22 @@
+id: BUG-BOOKING-002
+app: booking
+mutation_operator: weaken-validation
+category: missing-validation
+oracle: implicit
+difficulty: medium
+description: >
+  The check that the end comes after the start uses `minutes < 0` instead of
+  `minutes <= 0`, so a booking whose end equals its start passes validation. The
+  database CHECK (ends_at > starts_at) then rejects the insert, which is not
+  handled: HTTP 500.
+expected_behavior: >
+  A booking whose end is not after its start (including end == start) is
+  rejected with HTTP 400 and the message "The end time must be after the start
+  time"; the form shows it.
+symptom_report: >
+  By mistake I submitted a booking where the start and the end are both 10:00.
+  Instead of telling me the times are wrong, the server answered with a 500
+  Internal Server Error.
+files:
+  - lib/validate.ts
+line_range: [65, 65]

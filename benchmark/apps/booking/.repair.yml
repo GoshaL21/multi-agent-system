@@ -1,0 +1,2 @@
+# The sandbox adds its PostgreSQL service and sets DATABASE_URL (D-022).
+database: postgres

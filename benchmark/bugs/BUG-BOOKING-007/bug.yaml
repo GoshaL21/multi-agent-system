@@ -1,0 +1,21 @@
+id: BUG-BOOKING-007
+app: booking
+mutation_operator: ignore-error-response
+category: frontend-backend-error-mismatch
+oracle: contract
+difficulty: medium
+description: >
+  The booking form treats only 5xx responses as errors (`res.status >= 500`
+  instead of `!res.ok`). A 4xx answer (conflict, too many attendees, invalid
+  title) is handled as a success: the page says 'Booked "undefined"' and shows
+  no error.
+expected_behavior: >
+  When the API rejects a booking (any non-2xx status), the form shows the server's
+  error message (data-testid="form-error") and no success notice.
+symptom_report: >
+  I booked the Focus room for a time that was already taken. The page said
+  'Booked "undefined"' and showed no error, but my booking never appeared in the
+  list.
+files:
+  - app/planner.tsx
+line_range: [76, 76]

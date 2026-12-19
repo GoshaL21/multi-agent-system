@@ -1,0 +1,23 @@
+id: BUG-BOOKING-001
+app: booking
+mutation_operator: remove-validation
+category: missing-validation
+oracle: implicit
+difficulty: easy
+description: >
+  The booking validation no longer checks that start and end are real date-times
+  in the YYYY-MM-DDTHH:MM format. Malformed values are turned into Date objects
+  anyway: impossible ones (hour 25, a missing field) become Invalid Date and the
+  database insert fails (HTTP 500); some, like 2030-02-30, silently roll over
+  to another day and are stored.
+expected_behavior: >
+  A missing or malformed start or end (not a real date-time like
+  2030-05-01T09:00) is rejected with HTTP 400 and a JSON body {"error": "..."};
+  nothing is stored.
+symptom_report: >
+  I tried to create a booking through the API with an end time of
+  "2030-05-01T25:00" (a typo, there is no hour 25) and got HTTP 500 Internal
+  Server Error back instead of a validation error.
+files:
+  - lib/validate.ts
+line_range: [54, 55]

@@ -1,0 +1,14 @@
+diff --git a/app/rooms/[id]/page.tsx b/app/rooms/[id]/page.tsx
+index cfc6e69..41a6e22 100644
+--- a/app/rooms/[id]/page.tsx
++++ b/app/rooms/[id]/page.tsx
+@@ -16,9 +16,6 @@ export default async function RoomPage({ params, searchParams }: Props) {
+     notFound();
+   }
+   const room = await getRoom(Number(id));
+-  if (!room) {
+-    notFound();
+-  }
+   const { date: dateParam } = await searchParams;
+   const date = parseDate(dateParam ?? null) ?? new Date().toISOString().slice(0, 10);
+   const bookings = await listBookingsOn(date, room.id);

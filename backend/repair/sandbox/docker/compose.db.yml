@@ -1,0 +1,39 @@
+# Optional PostgreSQL service (D-022), added to compose.yml by the sandbox when the
+# app's .repair.yml says `database: postgres` (.repair.yml is a protected path).
+# Same internal network as the app (no internet, no published ports), no volume:
+# the data directory is a tmpfs, so every sandbox starts with an empty database.
+# Runs as the image's postgres user (uid 70) without root, so the entrypoint
+# never needs chown/setuid capabilities. Credentials are sandbox-only test values.
+services:
+  db:
+    image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    labels:
+      repair.sandbox: "1"
+    user: "70:70"
+    read_only: true
+    tmpfs:
+      - /var/lib/postgresql/data:uid=70,gid=70,mode=0700,size=256m
+      - /var/run/postgresql:uid=70,gid=70,mode=0775
+      - /tmp
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: test
+    cpus: 1.0
+    mem_limit: 512m
+    pids_limit: 128
+    networks: [run]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "test", "-d", "test"]
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
+  server:
+    environment:
+      DATABASE_URL: postgres://test:test@db:5432/test
+    depends_on:
+      db:
+        condition: service_healthy

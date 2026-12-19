@@ -1,0 +1,21 @@
+id: BUG-BOOKING-005
+app: booking
+mutation_operator: wrong-status-code
+category: wrong-status-code
+oracle: contract
+difficulty: medium
+description: >
+  GET /api/bookings answers an invalid ?date= with HTTP 200 and an {"error"} body
+  instead of HTTP 400. Clients treat the error object as the list of bookings;
+  the planner page crashes when it renders it.
+expected_behavior: >
+  A missing or invalid date is rejected with HTTP 400 and {"error": "..."}; the
+  planner shows the message (data-testid="list-error") and an empty list.
+symptom_report: >
+  Our calendar sync script calls the bookings list endpoint with a date. Once it
+  sent a malformed date (2030-13-01) and the API answered 200 OK, with an error
+  object in the body, so the script thought everything was fine and crashed
+  later. Opening the planner with a bad ?date= in the URL breaks the page too.
+files:
+  - app/api/bookings/route.ts
+line_range: [11, 11]

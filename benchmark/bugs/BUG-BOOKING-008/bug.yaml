@@ -1,0 +1,21 @@
+id: BUG-BOOKING-008
+app: booking
+mutation_operator: remove-error-message
+category: missing-error-message
+oracle: contract
+difficulty: hard
+description: >
+  The error message is lost on both sides. The API maps an HttpError (404 room,
+  409 conflict, 422 capacity) to an empty response with only the status, and the
+  form's error helper ignores the response body and shows "Request failed
+  (<status>)". Fixing only one side still shows no useful message.
+expected_behavior: >
+  Rejected bookings return {"error": "<message>"} with their status, and the form
+  shows that message, e.g. "Focus room fits at most 4 people".
+symptom_report: >
+  I tried to book the Focus room for 6 people. The form only says "Request failed
+  (422)". It doesn't tell me what is wrong or how many people fit.
+files:
+  - lib/http.ts
+  - app/planner.tsx
+line_range: [18, 18]

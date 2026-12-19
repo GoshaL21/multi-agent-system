@@ -3,6 +3,7 @@ app: todo
 mutation_operator: wrong-status-code
 category: wrong-status-code
 oracle: implicit
+difficulty: easy
 description: >
   The shared notFound() helper returns status 500 instead of 404, so every
   request for an unknown todo id (GET, PATCH, DELETE) answers with HTTP 500.

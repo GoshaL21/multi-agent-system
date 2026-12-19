@@ -1,0 +1,21 @@
+id: BUG-BOOKING-003
+app: booking
+mutation_operator: remove-try-catch
+category: unhandled-exception
+oracle: implicit
+difficulty: medium
+description: >
+  Creating a booking no longer catches the database's exclusion-constraint error
+  (SQLSTATE 23P01) for an overlapping booking of the same room, so the error
+  propagates and the API answers HTTP 500 instead of a conflict.
+expected_behavior: >
+  A booking that overlaps an existing booking of the same room is rejected with
+  HTTP 409 and {"error": "<room> is already booked at that time"}; the form shows
+  the message.
+symptom_report: >
+  Two of us tried to book Lab 1 for the same hour. The first booking worked, the
+  second one just got "Internal Server Error" (HTTP 500), with no explanation
+  that the room is already taken.
+files:
+  - lib/bookings.ts
+line_range: [83, 97]

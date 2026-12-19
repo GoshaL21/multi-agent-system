@@ -260,6 +260,28 @@ After the fixes: make lint && make test → 42 passed; make test-docker → 5 pa
 
 **Verify:** `make lint && make test` → 146 passed; `make test-docker` → 26 passed (2026-12-19, 5 min 49 s), including the repair-loop Docker test on all 3 bugs (reference fix → VERIFIED on attempt 1), which closes the open item from the M4 entry.
 
+### 2026-12-19 — M7a step 1: sandbox PostgreSQL + `booking` app (8 bugs)
+**Done:**
+- Sandbox: optional PostgreSQL service (`docker/compose.db.yml`), enabled by `database: postgres` in the app's `.repair.yml` (D-022.1). `db.log` is saved next to `server.log`.
+- `benchmark/apps/booking`: rooms + time-slot bookings on PostgreSQL (`pg`), exclusion constraint against overlaps, CHECKs on times and attendees; schema created once at server start in `instrumentation.ts` under an advisory lock (D-021.5). API: `GET /api/rooms`, `GET/POST /api/bookings`, `DELETE /api/bookings/[id]`; pages: planner (`/`), room page (`/rooms/[id]`). Regression: 15 Vitest (validation, incl. positive boundaries: 100-char title, exactly 8 h, 1 minute, 1 attendee, leap day) + 10 Playwright (incl. back-to-back bookings, capacity = attendees, 8-hour booking). No negative tests for the injected behaviours.
+- 8 bugs, one per planned operator slot, all in different code locations:
+  | Bug | Operator | Category | Oracle | Difficulty | Where |
+  |---|---|---|---|---|---|
+  | 001 | remove-validation | missing-validation | implicit | easy | date-time format check |
+  | 002 | weaken-validation | missing-validation | implicit | medium | end-after-start `<=` → `<` |
+  | 003 | remove-try-catch | unhandled-exception | implicit | medium | overlap (23P01) → 409 |
+  | 004 | remove-null-check | unhandled-exception | implicit | easy | room page, unknown room |
+  | 005 | wrong-status-code | wrong-status-code | contract | medium | bad `?date=` → 200 with error body |
+  | 006 | wrong-status-code | wrong-status-code | implicit | medium | unknown room: plain Error instead of HttpError(404) |
+  | 007 | ignore-error-response | frontend-backend-error-mismatch | contract | medium | form treats only 5xx as errors |
+  | 008 | remove-error-message | missing-error-message | contract | hard | **2 files**: API drops the message, UI shows "Request failed (422)" |
+- `bug.yaml` has `difficulty` (D-021.2; todo bugs: easy). `test_inject.py`: operator from the documented list, difficulty valid, patches of one app never change the same lines (D-021.1; replaces the M1 "operators differ" test, D-022.2). `validate.py`: `--app APP`, and for multi-file bugs each one-file partial fix must still fail a hidden test (D-022.3). `benchmark/README.md`: new operators, app table, PostgreSQL notes.
+- Tests: 9 sandbox unit tests (`.repair.yml` parsing, compose file selection); 1 Docker test (booking + db: e2e passes, db container hardened/internal/tmpfs, nothing left after teardown).
+
+**Verify:** `make lint && make test` → 178 passed; `uv run python benchmark/tools/validate.py --app booking` → 66/66 (correct app: regression, 8 repro, 8 hidden pass; each bug: regression passes, repro fails, hidden fails, positives pass); `validate.py BUG-BOOKING-008` → 14/14 incl. both one-file partial fixes failing hidden tests; `pytest -m docker -k booking` → 1 passed; `validate.py --app todo` → 26/26 (unchanged).
+
+**Notes:** M7a progress: 11/40 bugs (todo 3, booking 8). 2-file bugs so far: 1 of the required 5.
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 

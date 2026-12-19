@@ -1,0 +1,13 @@
+diff --git a/app/planner.tsx b/app/planner.tsx
+index 822fc02..b060e57 100644
+--- a/app/planner.tsx
++++ b/app/planner.tsx
+@@ -74,7 +74,7 @@ export default function Planner({ initialDate }: { initialDate: string }) {
+         attendees: Number(attendees),
+       }),
+     });
+-    if (!res.ok) {
++    if (res.status >= 500) {
+       setFormError(await errorMessage(res));
+       return;
+     }

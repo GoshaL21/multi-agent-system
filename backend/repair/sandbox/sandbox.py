@@ -23,12 +23,16 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
+import yaml
+
 from .models import SandboxResult, TestRun
 from .results import load_json, parse_playwright_report, parse_trace, parse_vitest_report
 from .workspace import BENCHMARK_DIR, ForbiddenContentError, check_clean, check_mount, is_inside
 
 DOCKER_DIR = Path(__file__).parent / "docker"
 COMPOSE_FILE = DOCKER_DIR / "compose.yml"
+COMPOSE_DB_FILE = DOCKER_DIR / "compose.db.yml"
+DATABASES = ("postgres",)
 PROJECT_PREFIX = "repair-"
 LABEL = "repair.sandbox=1"
 
@@ -48,6 +52,24 @@ def _docker(args: list[str], timeout: int, env: dict | None = None, cwd: Path | 
     return subprocess.run(
         ["docker", *args], capture_output=True, text=True, timeout=timeout, env=env, cwd=cwd
     )
+
+
+def app_database(workspace: Path) -> str | None:
+    """`database:` from the app's .repair.yml (D-022): a sandbox-owned service or None.
+
+    Only this key is read for now; the other .repair.yml keys (spec §4) come with M8.
+    """
+    path = workspace / ".repair.yml"
+    if not path.is_file():
+        return None
+    try:
+        config = yaml.safe_load(path.read_text()) or {}
+    except yaml.YAMLError as e:
+        raise SandboxError(f".repair.yml is not valid YAML: {e}") from e
+    database = config.get("database") if isinstance(config, dict) else None
+    if database is not None and database not in DATABASES:
+        raise SandboxError(f".repair.yml: unsupported database {database!r} (known: postgres)")
+    return database
 
 
 def playwright_version(workspace: Path) -> str:
@@ -149,6 +171,7 @@ class Sandbox:
             "server": f"{self.project}-server:latest",
             "tests": f"{self.project}-tests:latest",
         }
+        self.database = app_database(self.workspace)
         self.result = SandboxResult(project=self.project, workspace=str(self.workspace), mode=mode)
         self._started = False
         self._runs = 0
@@ -179,7 +202,10 @@ class Sandbox:
         }
 
     def _compose(self, args: list[str], timeout: int) -> subprocess.CompletedProcess:
-        base = ["compose", "-p", self.project, "-f", str(COMPOSE_FILE), "--profile", "tests"]
+        files = ["-f", str(COMPOSE_FILE)]
+        if self.database:
+            files += ["-f", str(COMPOSE_DB_FILE)]
+        base = ["compose", "-p", self.project, *files, "--profile", "tests"]
         return _docker([*base, *args], timeout, env=self._env(), cwd=self.run_dir)
 
     def build(self) -> None:
@@ -256,6 +282,9 @@ class Sandbox:
         lines = [re.sub(r"^server-\d+\s+\|\s?", "", line) for line in proc.stdout.splitlines()]
         self.result.server_log = lines
         (self.run_dir / "server.log").write_text("\n".join(lines) + "\n")
+        if self.database:  # for debugging only; not part of the result
+            db = self._compose(["logs", "--no-color", "--timestamps", "db"], 60)
+            (self.run_dir / "db.log").write_text(db.stdout)
 
     def teardown(self) -> None:
         """Always safe to call; removes containers, network, volumes and image tags."""

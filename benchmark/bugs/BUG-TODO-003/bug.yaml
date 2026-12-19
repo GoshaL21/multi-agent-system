@@ -3,6 +3,7 @@ app: todo
 mutation_operator: ignore-error-response
 category: frontend-backend-error-mismatch
 oracle: contract
+difficulty: easy
 description: >
   The add-todo form handler no longer checks res.ok. When the API rejects the
   title with HTTP 400, the error body is appended to the list as if it were a

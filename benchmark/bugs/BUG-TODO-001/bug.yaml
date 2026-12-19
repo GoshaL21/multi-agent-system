@@ -3,6 +3,7 @@ app: todo
 mutation_operator: remove-validation
 category: missing-validation
 oracle: implicit
+difficulty: easy
 description: >
   POST /api/todos no longer validates the title. The handler calls
   (body.title as string).trim() directly, so a missing or non-string title

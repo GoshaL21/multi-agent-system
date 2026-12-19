@@ -16,10 +16,11 @@ from repair.sandbox import (
     create_workspace,
 )
 from repair.sandbox.results import parse_playwright_report, parse_trace, parse_vitest_report
-from repair.sandbox.sandbox import npm_ci_seconds, playwright_version
+from repair.sandbox.sandbox import COMPOSE_DB_FILE, app_database, npm_ci_seconds, playwright_version
 from repair.sandbox.workspace import BENCHMARK_DIR, BUGS_DIR, HIDDEN_DIR, check_mount
 
 TODO_APP = BENCHMARK_DIR / "apps" / "todo"
+BOOKING_APP = BENCHMARK_DIR / "apps" / "booking"
 HIDDEN_FILE = HIDDEN_DIR / "BUG-TODO-001" / "hidden.spec.ts"
 TRACE = "/results/a/trace.zip"
 
@@ -303,3 +304,45 @@ def test_build_failure_is_recorded_in_result(workspace, tmp_path, monkeypatch):
     with pytest.raises(SandboxError):
         sandbox.build()
     assert sandbox.result.error.startswith("build of server image failed")
+
+
+# -- optional database (D-022) ------------------------------------------------
+
+
+def test_app_without_repair_yml_has_no_database(workspace):
+    assert app_database(workspace) is None
+
+
+def test_booking_app_declares_postgres(tmp_path):
+    assert app_database(create_workspace(BOOKING_APP, tmp_path / "ws")) == "postgres"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("database: postgres\n", "postgres"), ("start: npm start\n", None), ("", None)],
+)
+def test_app_database_values(workspace, text, expected):
+    (workspace / ".repair.yml").write_text(text)
+    assert app_database(workspace) == expected
+
+
+@pytest.mark.parametrize("text", ["database: mysql\n", "database: [postgres\n"])
+def test_unsupported_or_invalid_repair_yml_is_refused(workspace, text):
+    (workspace / ".repair.yml").write_text(text)
+    with pytest.raises(SandboxError):
+        app_database(workspace)
+
+
+def test_compose_adds_the_db_file_only_for_a_database_app(workspace, tmp_path, monkeypatch):
+    calls = []
+
+    def fake_docker(args, timeout, env=None, cwd=None):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    monkeypatch.setattr("repair.sandbox.sandbox._docker", fake_docker)
+    Sandbox(workspace, tmp_path / "plain")._compose(["ps"], 10)
+    booking = create_workspace(BOOKING_APP, tmp_path / "booking-ws")
+    Sandbox(booking, tmp_path / "db")._compose(["ps"], 10)
+    assert str(COMPOSE_DB_FILE) not in calls[0]
+    assert calls[1][calls[1].index(str(COMPOSE_DB_FILE)) - 1] == "-f"

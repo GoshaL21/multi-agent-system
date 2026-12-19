@@ -15,6 +15,17 @@ REQUIRED_FIELDS = {
     "symptom_report",
     "files",
     "line_range",
+    "difficulty",
+}
+# Documented in benchmark/README.md (D-020 plan, D-021).
+OPERATORS = {
+    "remove-validation",
+    "weaken-validation",
+    "wrong-status-code",
+    "ignore-error-response",
+    "remove-try-catch",
+    "remove-null-check",
+    "remove-error-message",
 }
 
 
@@ -28,14 +39,47 @@ def test_bug_yaml_is_complete(bug_id):
     assert REQUIRED_FIELDS <= bug.keys()
     assert bug["id"] == bug_id
     assert bug["oracle"] in {"implicit", "contract"}
+    assert bug["mutation_operator"] in OPERATORS
+    assert bug["difficulty"] in {"easy", "medium", "hard"}
     start, end = bug["line_range"]
     assert 1 <= start <= end
     assert (BUGS_DIR / bug_id / "repro.spec.ts").is_file()
 
 
-def test_mutation_operators_differ():
-    operators = [load_bug(b)["mutation_operator"] for b in BUG_IDS]
-    assert len(set(operators)) == len(operators)
+def changed_original_lines(patch_text: str) -> set[tuple[str, int]]:
+    """(file, line) in the correct app that the patch removes or inserts next to."""
+    changed: set[tuple[str, int]] = set()
+    path, old_line = None, 0
+    for line in patch_text.splitlines():
+        if line.startswith("--- "):
+            path = line[6:] if line.startswith("--- a/") else None
+        elif line.startswith(("+++ ", "diff ", "index ")):
+            continue
+        elif line.startswith("@@"):
+            old_line = int(line.split("-")[1].split(",")[0].split(" ")[0])
+        elif path is None:
+            continue
+        elif line.startswith("-"):
+            changed.add((path, old_line))
+            old_line += 1
+        elif line.startswith("+"):
+            changed.update({(path, old_line - 1), (path, old_line)})  # insertion point
+        else:
+            old_line += 1
+    return changed
+
+
+def test_patches_of_one_app_do_not_overlap():
+    """D-021.1: bugs of one app change different lines (every pair can coexist)."""
+    by_app: dict[str, list[str]] = {}
+    for bug_id in BUG_IDS:
+        by_app.setdefault(load_bug(bug_id)["app"], []).append(bug_id)
+    for bugs in by_app.values():
+        patches = {b: (BUGS_DIR / b / "inject.patch").read_text() for b in bugs}
+        lines = {b: changed_original_lines(text) for b, text in patches.items()}
+        for i, a in enumerate(bugs):
+            for b in bugs[i + 1 :]:
+                assert not lines[a] & lines[b], f"{a} and {b} change the same lines"
 
 
 @pytest.mark.parametrize("bug_id", BUG_IDS)

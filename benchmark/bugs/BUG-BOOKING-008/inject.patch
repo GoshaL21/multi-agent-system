@@ -1,0 +1,31 @@
+diff --git a/app/planner.tsx b/app/planner.tsx
+index 822fc02..1d490c8 100644
+--- a/app/planner.tsx
++++ b/app/planner.tsx
+@@ -15,12 +15,7 @@ type Booking = {
+ };
+ 
+ async function errorMessage(res: Response): Promise<string> {
+-  try {
+-    const data = await res.json();
+-    return typeof data.error === "string" ? data.error : "Something went wrong";
+-  } catch {
+-    return "Something went wrong";
+-  }
++  return `Request failed (${res.status})`;
+ }
+ 
+ export default function Planner({ initialDate }: { initialDate: string }) {
+diff --git a/lib/http.ts b/lib/http.ts
+index dad3f7a..3a3ad62 100644
+--- a/lib/http.ts
++++ b/lib/http.ts
+@@ -15,7 +15,7 @@ export function jsonError(message: string, status: number): Response {
+ // HttpError -> its status and message; anything else is unexpected and is re-thrown.
+ export function errorResponse(e: unknown): Response {
+   if (e instanceof HttpError) {
+-    return jsonError(e.message, e.status);
++    return new Response(null, { status: e.status });
+   }
+   throw e;
+ }
