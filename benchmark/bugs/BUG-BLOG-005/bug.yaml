@@ -1,0 +1,19 @@
+id: BUG-BLOG-005
+app: blog
+mutation_operator: wrong-status-code
+category: wrong-status-code
+oracle: implicit
+difficulty: easy
+description: >
+  Publishing a post whose title gives an existing slug answers HTTP 500 instead of
+  409 (the message is unchanged).
+expected_behavior: >
+  A post whose slug is already taken is rejected with HTTP 409 and "A post with
+  this title already exists".
+symptom_report: >
+  Publishing a post whose title is already taken returns HTTP 500 from the API.
+  The message is right, but the status says the server failed, so our monitoring
+  raises an alert every time.
+files:
+  - app/api/posts/route.ts
+line_range: [32, 32]

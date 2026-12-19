@@ -1,0 +1,13 @@
+diff --git a/lib/validate.ts b/lib/validate.ts
+index e807f27..a64d032 100644
+--- a/lib/validate.ts
++++ b/lib/validate.ts
+@@ -72,7 +72,7 @@ export function parsePage(value: string | null): number | null {
+     return 1;
+   }
+   const page = Number(value);
+-  if (!Number.isInteger(page) || page < 1) {
++  if (Number.isNaN(page) || page < 1) {
+     return null;
+   }
+   return page;

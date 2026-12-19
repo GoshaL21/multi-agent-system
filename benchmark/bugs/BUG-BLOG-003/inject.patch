@@ -1,0 +1,17 @@
+diff --git a/lib/posts.ts b/lib/posts.ts
+index 5bcca44..e022116 100644
+--- a/lib/posts.ts
++++ b/lib/posts.ts
+@@ -52,11 +52,7 @@ function escapeRegExp(text: string): string {
+ 
+ // Search text is a regular expression if it is a valid one ("^Next"), else literal text ("c++").
+ function matcher(query: string): RegExp {
+-  try {
+-    return new RegExp(query, "i");
+-  } catch {
+-    return new RegExp(escapeRegExp(query), "i");
+-  }
++  return new RegExp(query, "i");
+ }
+ 
+ export type PostPage = { posts: Post[]; page: number; pages: number; total: number };

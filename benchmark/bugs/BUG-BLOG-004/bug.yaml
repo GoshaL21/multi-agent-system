@@ -1,0 +1,22 @@
+id: BUG-BLOG-004
+app: blog
+mutation_operator: remove-null-check
+category: unhandled-exception
+oracle: implicit
+difficulty: hard
+description: >
+  The check for a post that does not exist is missing in two places: the post
+  page and the comment endpoint. For an unknown slug the page throws while reading
+  the post's title (HTTP 500 instead of the not-found page) and posting a comment
+  throws while reading its slug (HTTP 500 instead of 404). Both need fixing.
+expected_behavior: >
+  /posts/<slug> for an unknown slug renders the not-found page with HTTP 404, and
+  POST /api/posts/<slug>/comments answers HTTP 404 {"error": "Post not found"}.
+symptom_report: >
+  A link to a post that doesn't exist (I think it was renamed), /posts/my-old-title,
+  shows a server error instead of "not found". Our comment widget also gets a 500
+  when it posts to that address.
+files:
+  - app/posts/[slug]/page.tsx
+  - app/api/posts/[slug]/comments/route.ts
+line_range: [12, 13]

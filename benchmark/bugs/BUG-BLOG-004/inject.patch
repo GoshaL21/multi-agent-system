@@ -1,0 +1,28 @@
+diff --git a/app/api/posts/[slug]/comments/route.ts b/app/api/posts/[slug]/comments/route.ts
+index 07f2419..30ce2a1 100644
+--- a/app/api/posts/[slug]/comments/route.ts
++++ b/app/api/posts/[slug]/comments/route.ts
+@@ -7,9 +7,6 @@ type Context = { params: Promise<{ slug: string }> };
+ export async function POST(req: Request, { params }: Context) {
+   const { slug } = await params;
+   const post = findPost(slug);
+-  if (!post) {
+-    return notFound();
+-  }
+   const body = await readJsonObject(req);
+   if (!body) {
+     return jsonError("Request body must be a JSON object", 400);
+diff --git a/app/posts/[slug]/page.tsx b/app/posts/[slug]/page.tsx
+index 0fdc169..9769087 100644
+--- a/app/posts/[slug]/page.tsx
++++ b/app/posts/[slug]/page.tsx
+@@ -10,9 +10,6 @@ type Props = { params: Promise<{ slug: string }> };
+ export default async function PostPage({ params }: Props) {
+   const { slug } = await params;
+   const post = findPost(slug);
+-  if (!post) {
+-    notFound();
+-  }
+   return (
+     <main>
+       <article>

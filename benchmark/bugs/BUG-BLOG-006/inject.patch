@@ -1,0 +1,13 @@
+diff --git a/app/posts/[slug]/comments.tsx b/app/posts/[slug]/comments.tsx
+index 05e8949..893e97b 100644
+--- a/app/posts/[slug]/comments.tsx
++++ b/app/posts/[slug]/comments.tsx
+@@ -15,7 +15,7 @@ export default function Comments({ slug, initial }: { slug: string; initial: Com
+     event.preventDefault();
+     setError(null);
+     const res = await sendJson(`/api/posts/${slug}/comments`, { author, body });
+-    if (!res.ok) {
++    if (!res.ok && res.status !== 400) {
+       setError(await errorMessage(res));
+       return;
+     }

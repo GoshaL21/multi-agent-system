@@ -1,0 +1,13 @@
+diff --git a/app/api/posts/route.ts b/app/api/posts/route.ts
+index a7028fa..98f7e49 100644
+--- a/app/api/posts/route.ts
++++ b/app/api/posts/route.ts
+@@ -29,7 +29,7 @@ export async function POST(req: Request) {
+   }
+   const post = createPost(result.value);
+   if (!post) {
+-    return jsonError("A post with this title already exists", 409);
++    return jsonError("A post with this title already exists", 500);
+   }
+   return Response.json(post, { status: 201 });
+ }

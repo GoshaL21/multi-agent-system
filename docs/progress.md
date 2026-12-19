@@ -315,6 +315,23 @@ After the fixes: make lint && make test → 42 passed; make test-docker → 5 pa
 
 **Notes:** M7a progress: 24/40 bugs. 2-file bugs: 3 of 5.
 
+### 2026-12-19 — M7a step 4: `blog` app (6 bugs)
+**Done:**
+- `benchmark/apps/blog`: posts with slugs and tags, newest-first paging (5 per page), tag filter, search (regular expression, literal fallback), post page with comments, new-post form. Regression: 9 Vitest + 7 Playwright (positive boundaries: 120-char title, 5 tags, page 2, regex and plain search).
+  | Bug | Operator | Category | Oracle | Difficulty | Where |
+  |---|---|---|---|---|---|
+  | 001 | remove-validation | missing-validation | implicit | easy | tags must be a list of strings |
+  | 002 | weaken-validation | missing-validation | contract | medium | page check `Number.isNaN` instead of `!Number.isInteger` |
+  | 003 | remove-try-catch | unhandled-exception | implicit | medium | search regex without the literal fallback |
+  | 004 | remove-null-check | unhandled-exception | implicit | hard | **2 files**: post page + comment endpoint, unknown slug |
+  | 005 | wrong-status-code | wrong-status-code | implicit | easy | duplicate slug 409 → 500 |
+  | 006 | ignore-error-response | frontend-backend-error-mismatch | contract | medium | comment form ignores HTTP 400 |
+- Test locators use roles + exact names (`getByLabel` also matches forms/sections with similar aria-labels).
+
+**Verify:** `make sandbox-test APP=benchmark/apps/blog` → 9 + 7 pass; `validate.py --app blog` → 54/54 (incl. both one-file partial fixes of 004 failing hidden tests); `make test` → 235 passed.
+
+**Notes:** M7a progress: 30/40 bugs. 2-file bugs: 4 of 5.
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 

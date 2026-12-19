@@ -1,0 +1,21 @@
+id: BUG-BLOG-002
+app: blog
+mutation_operator: weaken-validation
+category: missing-validation
+oracle: contract
+difficulty: medium
+description: >
+  The page-number check accepts any number instead of only whole numbers
+  (Number.isNaN instead of !Number.isInteger). A page like 1.5 is used for
+  slicing: the list shows an overlapping mix of two pages and "Page 1.5 of N".
+expected_behavior: >
+  A page number that is not a whole number from 1 is rejected: the API answers
+  HTTP 400 "page must be a whole number from 1" and the list page shows an error
+  (data-testid="page-error").
+symptom_report: >
+  If I change the URL of the post list to ?page=1.5, the page shows "Page 1.5 of
+  3" and a strange mix of posts from pages 1 and 2, instead of saying that the page
+  number is invalid.
+files:
+  - lib/validate.ts
+line_range: [75, 75]

@@ -1,0 +1,14 @@
+diff --git a/lib/validate.ts b/lib/validate.ts
+index e807f27..1d4e079 100644
+--- a/lib/validate.ts
++++ b/lib/validate.ts
+@@ -41,9 +41,6 @@ export function validatePost(body: Record<string, unknown>): Result<PostInput> {
+     return fail(`Body must be 1-${MAX_BODY} characters`);
+   }
+   const tags = (body.tags ?? []) as string[];
+-  if (!Array.isArray(tags) || tags.some((t) => typeof t !== "string")) {
+-    return fail("tags must be a list of words");
+-  }
+   const clean = [...new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))];
+   if (clean.length > MAX_TAGS) {
+     return fail(`At most ${MAX_TAGS} tags`);

@@ -1,0 +1,19 @@
+id: BUG-BLOG-006
+app: blog
+mutation_operator: ignore-error-response
+category: frontend-backend-error-mismatch
+oracle: contract
+difficulty: medium
+description: >
+  The comment form ignores HTTP 400 answers (`!res.ok && res.status !== 400`).
+  A rejected comment is added to the list as an empty entry and no error is
+  shown.
+expected_behavior: >
+  When the API rejects a comment, the form shows the server's message
+  (data-testid="comment-error") and the comment list does not change.
+symptom_report: >
+  If I submit the comment form without writing anything, no error appears.
+  Instead an empty comment shows up in the list (it is gone after a reload).
+files:
+  - app/posts/[slug]/comments.tsx
+line_range: [18, 18]

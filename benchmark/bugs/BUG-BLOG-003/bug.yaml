@@ -1,0 +1,18 @@
+id: BUG-BLOG-003
+app: blog
+mutation_operator: remove-try-catch
+category: unhandled-exception
+oracle: implicit
+difficulty: medium
+description: >
+  Search no longer falls back to literal text when the query is not a valid
+  regular expression. new RegExp("c++") throws a SyntaxError: the API and the list
+  page answer HTTP 500.
+expected_behavior: >
+  A search that is not a valid regular expression ("c++", "(", "[a-") is treated as
+  literal text: HTTP 200 with the matching posts (possibly none).
+symptom_report: >
+  Searching the blog for "c++" gives an Internal Server Error page.
+files:
+  - lib/posts.ts
+line_range: [54, 55]

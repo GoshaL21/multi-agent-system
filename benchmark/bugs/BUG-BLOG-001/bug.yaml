@@ -1,0 +1,19 @@
+id: BUG-BLOG-001
+app: blog
+mutation_operator: remove-validation
+category: missing-validation
+oracle: implicit
+difficulty: easy
+description: >
+  Post validation no longer checks that tags is a list of strings. A string, a
+  number or a list with non-strings reaches the tag normalisation, which calls
+  .map/.trim on it and throws a TypeError: HTTP 500.
+expected_behavior: >
+  tags that are not a list of strings are rejected with HTTP 400 and "tags must be
+  a list of words"; a missing tags field means no tags.
+symptom_report: >
+  Our import script sent a post with "tags": "news" (a single string instead of
+  a list) and the API crashed with a 500 error.
+files:
+  - lib/validate.ts
+line_range: [43, 44]
