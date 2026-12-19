@@ -12,9 +12,9 @@ expected_behavior: >
   A cart cookie that cannot be read is treated as an empty cart: GET /api/cart
   answers 200 with no lines, and adding to the cart works and replaces it.
 symptom_report: >
-  After the last update, customers who still had a cart from the old version of
-  the shop see "Could not load the cart", and adding anything to the cart fails
-  with a server error.
+  Since the last update, some customers only see "Could not load the cart" on the
+  cart page, and adding anything to the cart fails with a server error for them.
+  Other customers are fine.
 files:
   - lib/cart.ts
 line_range: [20, 22]

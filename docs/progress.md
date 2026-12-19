@@ -1,7 +1,7 @@
 # Progress (maintained by Claude Code)
 
 ## Current milestone
-M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — accepted (2026-12-17). M3 — accepted (2026-12-17). M4 — accepted as pipeline-complete (2026-12-19, D-021.Q20). **M4-pilot: pending API key** (real-model pilot + budget calibration, D-019/D-020). M7a (benchmark expansion) — in progress. Then M5a.
+M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — accepted (2026-12-17). M3 — accepted (2026-12-17). M4 — accepted as pipeline-complete (2026-12-19, D-021.Q20). **M4-pilot: pending API key** (real-model pilot + budget calibration, D-019/D-020). M7a (benchmark expansion) — 40 bugs validated and reviewed (2026-12-19); **follow-ups from the D-022 [chat] answers to Q21–Q24 pending** (DB network split, `locations`/`shape` in bug.yaml, replace AUTH-002). Then M5a.
 
 ## Log
 <!-- After each task: date, milestone, what was done, how to verify, known issues -->
@@ -361,6 +361,50 @@ After the fixes: make lint && make test → 42 passed; make test-docker → 5 pa
 
 **Notes:** M7a: 40/40 bugs. Full `make validate`, `make test-docker` and the architect review follow.
 
+### 2026-12-19 — M7a complete: full validation + architect review
+**Done:**
+- Full benchmark: 6 apps, 40 bugs.
+  - Operators: remove-validation 7, wrong-status-code 7, ignore-error-response 6, weaken-validation 5, remove-try-catch 5, remove-error-message 5, remove-null-check 5.
+  - Difficulty: easy 16, medium 19, hard 5.
+  - 5 bugs with a 2-file fix.
+- Review fixes: SHOP-004's symptom_report no longer hints at the cause (an old cart format). SHOP-006's symptom_report now describes a one-after-another scenario instead of concurrent buyers (concurrency is out of scope, spec §2).
+- CLAUDE.md Commands: test-docker time updated to ~15 min.
+
+**Verify:**
+- `make validate` → 352/352 checks for all 40 bugs (37 min).
+- `make test-docker` → 27 passed (15.5 min; now includes the booking/PostgreSQL sandbox test).
+- `make lint && make test` → 266 passed.
+
+**Known issues:** see Q21–Q24 (DB reachable from the tests container; location ground truth for 2-file bugs; near-identical patch shapes across apps; AUTH-002/AUTH-004 at the edge of the defect class).
+
+**Architect-reviewer report (M7a):**
+> **Verdict: PASS WITH WARNINGS.** M7a has no entry in milestones.md; the criteria come from D-020.1 and D-021. No violations.
+>
+> **Done-when:**
+> - lint passes; test passes (266).
+> - 6 apps and 40 bugs, each with bug.yaml, inject.patch, repro and hidden tests.
+> - All 7 operators are used. 5 bugs need a 2-file fix.
+> - Every hidden test file has exactly one `positive:` test. Spot-checked: AUTH-002, EXPENSES-002, BLOG-003, SHOP-004 and BOOKING-002 are real boundary or valid-input cases.
+> - Full validate: not run by the reviewer (Docker). Since run: 352/352.
+>
+> **Warnings:**
+> 1. SHOP-004's symptom hints at the cause (old cart). *Fixed.*
+> 2. SHOP-006's symptom describes concurrency, which is out of scope. *Fixed.*
+> 3. AUTH-002 (dropped email lowercasing) is a stretch for weaken-validation and for the IHE class. → Q24.
+> 4. AUTH-004 (401 instead of 403) is at the edge of the class. → Q24.
+> 5. BOOKING-008 strips the message from every HttpError. The bug's description already says so (404/409/422). *No change.*
+> 6. For 2-file bugs, `line_range` covers only `files[0]`. → Q22.
+> 7. Near-identical patch shapes across apps: a threat to validity. → Q23.
+> 8. The sandbox DB meets D-022.1 and spec §7, but the `tests` container can reach `db:5432`. Decide before M5. → Q21.
+> 9. progress.md status line and BOOKING-008 row. *Fixed* (status line; BOOKING-008 is covered in its bug.yaml).
+> 10. test_repair_loop_integration NOT_VERIFIED → FAILED is the D-021.Q19 rename, not a weakened test.
+> 11. Hard rules OK:
+>     - no .only, .skip or fixme; retries 0
+>     - spec.md and milestones.md untouched; decisions.md append-only
+>     - no .env tracked; todo sources unchanged; no M5a work started
+>
+> **Spec questions:** Q21–Q24 (below).
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 
@@ -434,3 +478,23 @@ D-019.2 says "across a pilot". The code sums `usage.cost` over **all** runs in `
 
 ### Q20 (2026-12-19, from architect-reviewer M4) — RESOLVED (D-021.Q20) — M4 Done-when under D-020
 Is "runs end-to-end on all 3 bugs" for closing M4 met by: fake LLM + real Docker baseline/verify on all 3 bugs (now one parametrized test), with the real-model run in M4-pilot?
+
+### Q21 (2026-12-19, from architect-reviewer M7a) — RESOLVED (D-022 [chat].21) — Can repro tests reach the database?
+In the run phase the `tests` container shares the internal `run` network with `server` and `db`, so a test can connect to `db:5432` with the known test credentials. From M5 on, agents write repro tests, and such a test could seed or change DB state directly. Spec §7 allows "app ↔ DB" but says nothing about tests ↔ DB. Proposal: before M5, put `db` on a second internal network shared only with `server`. This is a small change in `compose.db.yml`.
+
+### Q22 (2026-12-19, from architect-reviewer M7a) — RESOLVED (D-022 [chat].22) — Location ground truth for 2-file bugs
+`line_range` covers only `files[0]`. Should `bug.yaml` give a file and line range for every file? And does a diagnosis count as a top-k hit (D-014.13) if it names any one of the files, or only if it names all of them? Proposal: a hit means any listed file, with the region inside that file's range. Add `line_ranges` per file before M5a.
+
+### Q23 (2026-12-19, from architect-reviewer M7a) — RESOLVED (D-022 [chat].23) — Near-duplicate patches across apps
+D-021.1 limits overlap only within an app. Across apps some patches have the same shape:
+- removed `if (!x) return notFound()`: TODO-004, EXPENSES-004, BLOG-004, BOOKING-004
+- removed `if (!res.ok)` handling: TODO-003, AUTH-005, EXPENSES-006, SHOP-007
+- the same "Request failed (status)" text: TODO-005, BOOKING-008
+
+Is it enough to report this as a threat to validity (next to D-021.6), or should there be a cap per operator shape? Proposal: report it as a threat to validity and break results down per operator.
+
+### Q24 (2026-12-19, from architect-reviewer M7a) — RESOLVED (D-022 [chat].24) — Are AUTH-002 and AUTH-004 inside the IHE class?
+- AUTH-002 drops email lowercasing (case-variant duplicate accounts). This is normalisation of input, not a rejected value.
+- AUTH-004 answers 401 instead of 403: both are 4xx, while spec §2 says "500 instead of 400/404/422".
+
+Keep both and note them as edge cases, or replace them? Proposal: keep both, since both are wrong handling of input or errors with a user-visible symptom, and tag them as edge cases in the thesis.

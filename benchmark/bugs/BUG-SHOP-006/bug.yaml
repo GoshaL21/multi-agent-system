@@ -12,9 +12,9 @@ expected_behavior: >
   Checkout with more items than are left answers HTTP 409 with "Only <n> left of
   <name>"; nothing is taken out of stock and the cart page shows the message.
 symptom_report: >
-  Two customers bought the last items at the same time. The second one got a 500
-  Internal Server Error at checkout instead of a message that the item is no longer
-  available.
+  I put the last 2 mugs in my cart, but someone else bought one before I checked
+  out. When I clicked "Place order" I got a 500 Internal Server Error instead of a
+  message that there aren't enough left.
 files:
   - app/api/checkout/route.ts
 line_range: [23, 24]
