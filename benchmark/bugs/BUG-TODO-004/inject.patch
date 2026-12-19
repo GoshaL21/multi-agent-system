@@ -1,0 +1,14 @@
+diff --git a/app/api/todos/[id]/route.ts b/app/api/todos/[id]/route.ts
+index 0c70595..64bad6d 100644
+--- a/app/api/todos/[id]/route.ts
++++ b/app/api/todos/[id]/route.ts
+@@ -7,9 +7,6 @@ type Context = { params: Promise<{ id: string }> };
+ export async function GET(_req: Request, { params }: Context) {
+   const { id } = await params;
+   const todo = getTodo(id);
+-  if (!todo) {
+-    return notFound();
+-  }
+   return Response.json(todo);
+ }
+ 

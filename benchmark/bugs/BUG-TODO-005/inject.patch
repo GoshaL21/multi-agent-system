@@ -1,0 +1,18 @@
+diff --git a/app/page.tsx b/app/page.tsx
+index 4fab724..64c448b 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -5,12 +5,7 @@ import { type FormEvent, useEffect, useState } from "react";
+ type Todo = { id: string; title: string; done: boolean };
+ 
+ async function errorMessage(res: Response): Promise<string> {
+-  try {
+-    const data = await res.json();
+-    return typeof data.error === "string" ? data.error : "Something went wrong";
+-  } catch {
+-    return "Something went wrong";
+-  }
++  return `Request failed (${res.status})`;
+ }
+ 
+ export default function Home() {

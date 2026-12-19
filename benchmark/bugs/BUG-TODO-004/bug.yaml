@@ -1,0 +1,19 @@
+id: BUG-TODO-004
+app: todo
+mutation_operator: remove-null-check
+category: unhandled-exception
+oracle: implicit
+difficulty: easy
+description: >
+  GET /api/todos/<id> no longer checks whether the todo exists. For an unknown id
+  it passes undefined to Response.json, which throws: HTTP 500 instead of 404.
+expected_behavior: >
+  GET /api/todos/<id> for an id that does not exist (never created or deleted)
+  answers HTTP 404 {"error": "Todo not found"}.
+symptom_report: >
+  Our sync job fetches todos one by one through the API. When a todo has been
+  deleted in the meantime, the API answers 500 Internal Server Error instead of
+  saying it's not there.
+files:
+  - app/api/todos/[id]/route.ts
+line_range: [9, 10]

@@ -30,7 +30,13 @@ OPERATORS = {
 
 
 def test_bugs_exist():
-    assert len(BUG_IDS) >= 3
+    assert len(BUG_IDS) >= 40  # M7a target (D-020 plan)
+
+
+def test_benchmark_is_diverse():
+    bugs = [load_bug(b) for b in BUG_IDS]
+    assert {b["mutation_operator"] for b in bugs} == OPERATORS  # every operator is used
+    assert sum(len(b["files"]) >= 2 for b in bugs) >= 5  # D-021.2: multi-file fixes
 
 
 @pytest.mark.parametrize("bug_id", BUG_IDS)

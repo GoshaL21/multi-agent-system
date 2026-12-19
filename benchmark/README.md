@@ -70,7 +70,7 @@ in-memory store is shared by parallel workers).
 
 | App | Storage | Bugs |
 |---|---|---|
-| `todo` | in memory | 3 |
+| `todo` | in memory | 5 |
 | `booking` | PostgreSQL (`.repair.yml`: `database: postgres`) | 8 |
 | `auth` | in memory (users, sessions in an HttpOnly cookie, scrypt) | 6 |
 | `expenses` | in memory (amounts in grosze, CSV import) | 7 |

@@ -351,6 +351,16 @@ After the fixes: make lint && make test → 42 passed; make test-docker → 5 pa
 
 **Notes:** M7a progress: 38/40 bugs. 2-file bugs: 5 of 5 (BOOKING-008, AUTH-006, EXPENSES-006, BLOG-004, SHOP-001).
 
+### 2026-12-19 — M7a step 6: `todo` +2 bugs
+**Done:**
+- BUG-TODO-004 (remove-null-check, implicit, easy): GET /api/todos/[id] without the existence check → `Response.json(undefined)` throws, 500.
+- BUG-TODO-005 (remove-error-message, contract, easy): the page shows "Request failed (status)" instead of the server's message.
+- `test_inject.py`: `test_bugs_exist` now requires 40 bugs; new `test_benchmark_is_diverse` (every operator used; at least 5 bugs with a 2-file fix).
+
+**Verify:** `validate.py --app todo` → 42/42; `make lint && make test` → 266 passed.
+
+**Notes:** M7a: 40/40 bugs. Full `make validate`, `make test-docker` and the architect review follow.
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 
