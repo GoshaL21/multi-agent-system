@@ -15,7 +15,7 @@ Core principle: **don't repair at any cost; accept only verified repairs.**
 In scope:
 - missing or wrong validation of user input in forms and API route handlers (empty, wrong type, out of range, too long, malformed);
 - unhandled exceptions or rejected promises caused by invalid or boundary input → HTTP 5xx, crashed component, blank page;
-- wrong HTTP status for invalid requests (500 instead of 400/404/422);
+- wrong HTTP status for invalid or failed requests (e.g. 500 instead of 400/404/409/422, or a wrong 4xx such as 401 instead of 403);
 - missing or wrong user-facing error message for invalid input;
 - frontend–backend mismatch in error handling (backend returns an error, the UI ignores it or crashes).
 
@@ -86,7 +86,7 @@ For evaluation, each benchmark bug also has **hidden tests** that agents never s
 ## 7. Sandbox safety
 
 - Install phase: network allowed (npm registry). Use `npm ci`; `--ignore-scripts` where the app allows it.
-- Run/test phase: containers on an internal Docker network (`internal: true`), no internet; app ↔ DB allowed. Playwright runs in its own container (official Playwright image) on the same internal network and reaches the app by service name.
+- Run/test phase: containers on an internal Docker network (`internal: true`), no internet; app ↔ DB allowed. The DB sits on a separate internal network shared only with the app: tests (and repro tests written by agents) reach the app over HTTP only, never the DB directly (D-023). Playwright runs in its own container (official Playwright image) on the same internal network and reaches the app by service name.
 - Non-root user, CPU/RAM limits, timeouts, read-only mounts where possible.
 - Agent tools are restricted to the run workspace; `benchmark/hidden_tests/` and `benchmark/bugs/*/bug.yaml` are never exposed to agents.
 
