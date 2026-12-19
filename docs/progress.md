@@ -1,7 +1,7 @@
 # Progress (maintained by Claude Code)
 
 ## Current milestone
-M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — accepted (2026-12-17). M3 — accepted (2026-12-17). M4 — accepted as pipeline-complete (2026-12-19, D-021.Q20). **M4-pilot: pending API key** (real-model pilot + budget calibration, D-019/D-020). M7a (benchmark expansion) — 40 bugs validated and reviewed (2026-12-19); **follow-ups from the D-023 answers to Q21–Q24 pending** (DB network split, `locations`/`shape` in bug.yaml, replace AUTH-002). Then M5a.
+M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — accepted (2026-12-17). M3 — accepted (2026-12-17). M4 — accepted as pipeline-complete (2026-12-19, D-021.Q20). **M4-pilot: pending API key** (real-model pilot + budget calibration, D-019/D-020). M7a (benchmark expansion) — **done incl. D-023 follow-ups, awaiting user acceptance** (2026-12-19). Then M5a.
 
 ## Log
 <!-- After each task: date, milestone, what was done, how to verify, known issues -->
@@ -439,6 +439,16 @@ After the fixes: make lint && make test → 42 passed; make test-docker → 5 pa
 - README PostgreSQL notes updated.
 
 **Verify:** `pytest -m docker backend/tests/test_sandbox_integration.py -k booking` → 1 passed; `make lint && make test` → 267 passed.
+
+### 2026-12-19 — D-023 follow-up 4: full re-check
+**Verify:**
+- `make validate` → 392/392 checks for all 40 bugs: 352 Docker checks plus 40 new static location checks (38 min, after a full Docker cache wipe).
+- `make test-docker` → 27 passed (15.5 min).
+- `make lint && make test` → 267 passed.
+
+**Notes:**
+- The first test-docker run had 1 failure, caused by my own mistake: 92ad8a2 replaced a network assertion in `test_todo_with_bug_001` as well as in the booking test. Restored in e857a35. The full test-docker run after that: 27 passed.
+- No test was weakened.
 
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
