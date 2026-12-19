@@ -6,5 +6,8 @@ max_wall_time_s: 1800         # whole run incl. baseline and verification
 max_changed_files: 3          # more -> REJECTED for that attempt (D-019.6)
 max_tool_calls_per_attempt: 25
 
-# Spend cap over all runs in experiments/runs/ (D-019.2): no new run starts past it.
-pilot_cap_usd: 20
+# Spend cap per campaign (D-021.Q18): runs of campaign C live in experiments/runs/C/;
+# no new run of C starts once C's spend reaches its cap. A campaign without a cap
+# here is refused. The all-time total is only reported.
+campaign_caps_usd:
+  pilot: 20

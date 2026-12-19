@@ -1,7 +1,7 @@
 # Progress (maintained by Claude Code)
 
 ## Current milestone
-M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — accepted (2026-12-17). M3 — accepted (2026-12-17). M4 — done without the pilot (D-020), awaiting acceptance. **M4-pilot: pending API key** (real-model pilot + budget calibration, D-019/D-020). Next: M7a (benchmark expansion), then M5a.
+M0 — accepted (2026-12-17). M1 — accepted (2026-12-17). M2 — accepted (2026-12-17). M3 — accepted (2026-12-17). M4 — accepted as pipeline-complete (2026-12-19, D-021.Q20). **M4-pilot: pending API key** (real-model pilot + budget calibration, D-019/D-020). M7a (benchmark expansion) — in progress. Then M5a.
 
 ## Log
 <!-- After each task: date, milestone, what was done, how to verify, known issues -->
@@ -252,6 +252,14 @@ After the fixes: make lint && make test → 42 passed; make test-docker → 5 pa
   8. progress.md accuracy (date, Docker result) → **fixed** in this entry.
   9. Commit 3f59b76 also changed `docs/spec.md` (§6.5, §8). These were the architect's D-017 edits ("spec §6 and §8 are updated"), already in the working tree and included in that commit. Claude Code did not write them.
 
+### 2026-12-19 — D-021 Q18/Q19: per-campaign spend cap, time budget, stop-reason status
+**Done:**
+- Q18: runs of campaign C live in `experiments/runs/C/<run-id>/`; `config/budget.yaml` `campaign_caps_usd` (pilot: 20) replaces `pilot_cap_usd`. A new run is refused once C's spend reaches its cap; a campaign without a cap is refused (`ValueError`). The pilot summary reports `campaign_spend_usd` and `all_time_spend_usd` (all of `experiments/runs/`, report only). CLI `--campaign` (default `pilot`). `config.json` records `campaign` and `campaign_spent_before_usd`.
+- Q19: the wall-time limit is checked before every LLM call (stop reason `time_budget`) and before `verify()`. Statuses: VERIFIED; **FAILED** (replaces NOT_VERIFIED: the last attempt reached verify() and failed, and no attempt/token/time budget is left); BUDGET_EXHAUSTED (time ran out before verify(), or the agent loop was stopped by the token/time budget with no change; the attempt records `verify_skipped`); ERROR. An attempt stopped by the token budget that has a patch is still verified (verification costs no tokens).
+- Tests: 6 new unit tests (per-campaign cap, uncapped campaign refused, summary spend fields, token budget with a patch → verified → FAILED, time budget before the first LLM call, time budget before verify). The expected status in 3 existing assertions changed from `NOT_VERIFIED` to `FAILED`: a rename by D-021.Q19, not a weakened test.
+
+**Verify:** `make lint && make test` → 146 passed; `make test-docker` → 26 passed (2026-12-19, 5 min 49 s), including the repair-loop Docker test on all 3 bugs (reference fix → VERIFIED on attempt 1), which closes the open item from the M4 entry.
+
 ## Questions / proposals for the architect (Claude in chat)
 <!-- Proposed changes to spec.md / milestones.md go here, not into those files -->
 
@@ -317,11 +325,11 @@ I'd propose (a) (it uses data we already have and keeps hidden tests focused on 
 ### Q17 (2026-12-17) — RESOLVED (D-017) — Spec §6.5: diff path prefixes (from the M3 review)
 Should §6.5 state that patches must use standard git path prefixes (`a/`, `b/`, `/dev/null`)? That is how M3 now behaves: other prefixes are rejected as unparseable (D-016.7), because `git apply -p1` would otherwise strip an arbitrary first component and the tamper check would see different paths than git. The M4 patch generator must produce such diffs (it will, via `file_diff`).
 
-### Q18 (2026-12-19, from architect-reviewer M4) — Scope of the $20 spend cap
+### Q18 (2026-12-19, from architect-reviewer M4) — RESOLVED (D-021.Q18) — Scope of the $20 spend cap
 D-019.2 says "across a pilot". The code sums `usage.cost` over **all** runs in `experiments/runs/` (lifetime cap). Once $20 is spent in total, every later run (including M7 experiments) is refused unless the runs dir changes. Proposal: keep the lifetime check for M4-pilot, and make the cap a per-experiment setting (a cap per runs directory/experiment id) when M7 experiments start.
 
-### Q19 (2026-12-19, from architect-reviewer M4) — Wall-time budget and status precedence
+### Q19 (2026-12-19, from architect-reviewer M4) — RESOLVED (D-021.Q19) — Wall-time budget and status precedence
 (a) `max_wall_time_s` is checked only between attempts, so one attempt (agent loop + verify) can overrun it. Enforce it inside an attempt too (stop the tool loop)? (b) When the last attempt also exhausts tokens/time, the status is NOT_VERIFIED, not BUDGET_EXHAUSTED. Proposal: VERIFIED > BUDGET_EXHAUSTED (budget ran out before attempts did) > NOT_VERIFIED (all attempts used); i.e. keep the current rule and document it.
 
-### Q20 (2026-12-19, from architect-reviewer M4) — M4 Done-when under D-020
+### Q20 (2026-12-19, from architect-reviewer M4) — RESOLVED (D-021.Q20) — M4 Done-when under D-020
 Is "runs end-to-end on all 3 bugs" for closing M4 met by: fake LLM + real Docker baseline/verify on all 3 bugs (now one parametrized test), with the real-model run in M4-pilot?

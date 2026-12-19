@@ -342,7 +342,7 @@ def test_fix_on_first_attempt_is_verified(tmp_path):
 def test_wrong_fix_retries_with_feedback_then_stops(tmp_path):
     fake = FakeLLM([[tool_calls(WRONG_002), tool_calls(SUBMIT)]])
     result = run(tmp_path, fake)
-    assert result["status"] == "NOT_VERIFIED" and result["attempts"] == 3
+    assert result["status"] == "FAILED" and result["attempts"] == 3
     assert [a["verdict"] for a in result["attempt_log"]] == ["FAIL"] * 3
     prompts = first_prompts(fake)
     assert len(prompts) == 3
@@ -378,7 +378,7 @@ def test_too_many_changed_files_is_rejected_and_counts(tmp_path):
 def test_no_change_is_fail_without_verification(tmp_path):
     fake = FakeLLM([[{"role": "assistant", "content": "I cannot find the bug."}]])
     result = run(tmp_path, fake, max_attempts=1)
-    assert result["status"] == "NOT_VERIFIED"
+    assert result["status"] == "FAILED"
     assert result["attempt_log"][0]["stop_reason"] == "no_tool_call"
     assert result["attempt_log"][0]["failed_checks"] == ["apply"]
 
@@ -389,6 +389,47 @@ def test_token_budget_stops_the_run(tmp_path):
     assert result["status"] == "BUDGET_EXHAUSTED"
     assert result["attempt_log"][0]["stop_reason"] == "token_budget"
     assert result["tokens"]["total"] == 5500  # stops after the call that crossed the limit
+
+
+def test_token_budget_with_a_patch_still_verifies_then_fails(tmp_path):
+    # D-021.Q19: the attempt reached verify() and failed -> FAILED, not BUDGET_EXHAUSTED.
+    fake = FakeLLM([[tool_calls(WRONG_002), tool_calls(EXPLORE)]])  # edits, then explores
+    result = run(tmp_path, fake, max_tokens=3000)
+    assert result["attempt_log"][0]["stop_reason"] == "token_budget"
+    assert result["attempt_log"][0]["verdict"] == "FAIL"
+    assert result["status"] == "FAILED" and result["attempts"] == 1
+
+
+def test_time_budget_is_checked_before_each_llm_call(tmp_path):
+    fake = FakeLLM([[tool_calls(EXPLORE)]])
+    result = run(tmp_path, fake, max_wall_time_s=0)  # already used up after the baseline
+    log = result["attempt_log"][0]
+    assert result["llm_calls"] == 0 and log["stop_reason"] == "time_budget"
+    assert result["status"] == "BUDGET_EXHAUSTED" and log["verify_skipped"] == "time_budget"
+
+
+def test_time_budget_is_checked_before_verify(tmp_path, monkeypatch):
+    calls = []
+
+    def slow_verify(*args):
+        calls.append(1)
+        return fake_verify(*args)
+
+    # The agent produces a patch, but the wall time is already used up before verify().
+    monkeypatch.setattr("repair.orchestrator.graph.time_left", lambda ctx: 0.0)
+    fake = FakeLLM([[tool_calls(FIX_002), tool_calls(SUBMIT)]])
+    result = run_bug(
+        "BUG-TODO-002",
+        PROFILE,
+        runs_dir=tmp_path / "runs",
+        budget=budget(),
+        transport=fake,
+        verify_fn=slow_verify,
+        baseline_fn=fake_baseline,
+    )
+    assert calls == []
+    assert result["status"] == "BUDGET_EXHAUSTED" and result["attempts"] == 1
+    assert result["attempt_log"][0]["verify_skipped"] == "time_budget"
 
 
 def test_tool_call_limit_per_attempt(tmp_path):
@@ -458,6 +499,61 @@ def test_spend_cap_refuses_new_runs(tmp_path):
     with pytest.raises(SpendCapReached):
         run(tmp_path, FakeLLM([[]]))
     assert sorted(p.name for p in (tmp_path / "runs").iterdir()) == ["old-run"]
+
+
+def test_spend_cap_is_per_campaign(tmp_path):
+    # Spend of another campaign does not count against this one (D-021.Q18).
+    other = tmp_path / "runs" / "other-campaign" / "old-run"
+    other.mkdir(parents=True)
+    (other / "llm_calls.jsonl").write_text(json.dumps({"cost_usd": 50.0}) + "\n")
+    pilot = tmp_path / "runs" / "pilot"
+    result = run_bug(
+        "BUG-TODO-002",
+        PROFILE,
+        runs_dir=pilot,
+        budget=budget(campaign_caps_usd={"pilot": 20, "other-campaign": 60}),
+        transport=FakeLLM([[tool_calls(FIX_002), tool_calls(SUBMIT)]]),
+        verify_fn=fake_verify,
+        baseline_fn=fake_baseline,
+    )
+    assert result["status"] == "VERIFIED"
+    assert total_spend(tmp_path / "runs") == pytest.approx(50.0 + result["cost_usd"])
+    config = json.loads((pilot / result["run_id"] / "config.json").read_text())
+    assert config["campaign"] == "pilot" and config["campaign_spent_before_usd"] == 0
+
+
+def test_campaign_without_a_cap_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="no spend cap"):
+        run_bug(
+            "BUG-TODO-002",
+            PROFILE,
+            runs_dir=tmp_path / "runs" / "m7",
+            budget=budget(),
+            transport=FakeLLM([[]]),
+            campaign="m7",
+        )
+    assert not (tmp_path / "runs" / "m7").exists()
+
+
+def test_pilot_summary_reports_campaign_and_all_time_spend(tmp_path, monkeypatch):
+    monkeypatch.setattr("repair.orchestrator.run.RUNS_DIR", tmp_path / "runs")
+    other = tmp_path / "runs" / "other" / "old-run"
+    other.mkdir(parents=True)
+    (other / "llm_calls.jsonl").write_text(json.dumps({"cost_usd": 1.5}) + "\n")
+    summary_path = run_pilot(
+        ["BUG-TODO-002"],
+        [0],
+        PROFILE,
+        budget=budget(),
+        transport=FakeLLM([[tool_calls(FIX_002), tool_calls(SUBMIT)]]),
+        verify_fn=fake_verify,
+        baseline_fn=fake_baseline,
+    )
+    assert summary_path.parent == tmp_path / "runs" / "pilot"
+    summary = json.loads(summary_path.read_text())
+    assert summary["campaign"] == "pilot"
+    assert summary["campaign_spend_usd"] == pytest.approx(0.002)
+    assert summary["all_time_spend_usd"] == pytest.approx(1.502)
 
 
 @pytest.mark.parametrize("bug_id", ["BUG-TODO-001", "BUG-TODO-002", "BUG-TODO-003"])

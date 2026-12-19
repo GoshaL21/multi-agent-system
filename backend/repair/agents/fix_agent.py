@@ -6,6 +6,7 @@ previous verification. The orchestrator turns the edits into a patch.
 """
 
 import json
+import time
 from dataclasses import dataclass, field
 
 from repair.llm import LLMClient
@@ -31,7 +32,8 @@ verified by running the reproduction test and the existing test suites."""
 
 @dataclass
 class AttemptOutcome:
-    stop_reason: str  # "submitted" | "no_tool_call" | "max_tool_calls" | "token_budget"
+    # "submitted" | "no_tool_call" | "max_tool_calls" | "token_budget" | "time_budget"
+    stop_reason: str
     summary: str
     changed: list[str]
     tool_calls: int
@@ -58,7 +60,10 @@ def run_attempt(
     attempt: int,
     max_tool_calls: int,
     tokens_left: int,
+    deadline: float | None = None,
 ) -> AttemptOutcome:
+    """deadline: time.monotonic() value of the run's wall-time limit, checked before
+    every LLM call (D-021.Q19)."""
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": first_message(symptom_report, repro_tests, feedback)},
@@ -66,6 +71,9 @@ def run_attempt(
     tokens = calls = 0
     stop = "max_tool_calls"
     while calls < max_tool_calls:
+        if deadline is not None and time.monotonic() >= deadline:
+            stop = "time_budget"
+            break
         response = client.chat(messages, TOOL_SPECS, role=ROLE, attempt=attempt)
         tokens += response.usage.total_tokens
         messages.append(response.message)

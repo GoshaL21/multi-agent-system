@@ -73,6 +73,13 @@ def _shortcut_result(patch: str, check: CheckResult, verdict: str, run_dir: Path
     return result
 
 
+BUDGET_STOPS = ("token_budget", "time_budget")
+
+
+def time_left(ctx: Context) -> float:
+    return ctx.started + ctx.budget.max_wall_time_s - time.monotonic()
+
+
 def build_graph(ctx: Context):
     def fix(state: State) -> dict:
         attempt = state["attempt"] + 1
@@ -89,6 +96,7 @@ def build_graph(ctx: Context):
             attempt=attempt,
             max_tool_calls=ctx.budget.max_tool_calls_per_attempt,
             tokens_left=ctx.budget.max_tokens - state["tokens"],
+            deadline=ctx.started + ctx.budget.max_wall_time_s,
         )
         patch = workspace_diff(ctx.workspace, scratch, outcome.changed)
         shutil.rmtree(scratch)
@@ -113,6 +121,12 @@ def build_graph(ctx: Context):
         out_dir = ctx.run_dir / "attempts" / str(attempt) / "verification"
         changed = sorted({p for c in parse_patch(patch) for p in c.paths}) if patch else []
         limit = ctx.budget.max_changed_files
+        budget_stop = state["attempts"][-1]["stop_reason"] in BUDGET_STOPS
+        if time_left(ctx) <= 0 or (budget_stop and not changed):
+            # D-021.Q19: the budget ran out before verify() could run.
+            reason = "time_budget" if time_left(ctx) <= 0 else state["attempts"][-1]["stop_reason"]
+            record = {**state["attempts"][-1], "verdict": None, "verify_skipped": reason}
+            return {"verdict": None, "attempts": [*state["attempts"][:-1], record]}
         if not changed:
             check = CheckResult(name="apply", status="fail", detail="empty patch: no file changed")
             result = _shortcut_result(patch, check, "FAIL", out_dir)
@@ -141,15 +155,20 @@ def build_graph(ctx: Context):
         }
 
     def decide(state: State) -> dict:
+        """Status by stop reason (D-021.Q19): VERIFIED; BUDGET_EXHAUSTED if the budget ran
+        out before verify() could run; FAILED if the last attempt was verified and failed
+        and no further attempt is possible (attempts, tokens or time used up)."""
         budget = ctx.budget
         if state["verdict"] == "VERIFIED":
             return {"status": "VERIFIED"}
-        if state["attempt"] >= budget.max_attempts:
-            return {"status": "NOT_VERIFIED"}
-        if state["tokens"] >= budget.max_tokens:
+        if state["attempts"][-1].get("verify_skipped"):
             return {"status": "BUDGET_EXHAUSTED"}
-        if time.monotonic() - ctx.started >= budget.max_wall_time_s:
-            return {"status": "BUDGET_EXHAUSTED"}
+        if (
+            state["attempt"] >= budget.max_attempts
+            or state["tokens"] >= budget.max_tokens
+            or time_left(ctx) <= 0
+        ):
+            return {"status": "FAILED"}
         return {"status": None}
 
     graph = StateGraph(State)

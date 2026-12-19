@@ -75,3 +75,14 @@
 - D-020 [chat] The real-model pilot is postponed until an API key is available. M4 is closed without the pilot: the pilot and the budget calibration (D-019) move to a separate step "M4-pilot", to run once the key exists. Meanwhile:
   1. M7a (pulled forward): benchmark expansion: 5–7 more apps (auth, expense tracker, blog, booking, shop; at least one with PostgreSQL), 30–50 bugs in total, mutation operators spread across apps, all passing validate.py.
   2. M5a: the deterministic parts of M5, tested with the fake LLM: turning sandbox signals into findings, the Issue Manager (dedup), matching findings to ground truth.
+- D-021 [chat] Answers to Q18–Q20 and M7a additions:
+  Q18. The spending cap is per campaign (a pilot or a named experiment), each with its own cap in config (pilot: $20; the M7 cap is set later). The all-time total is reported only.
+  Q19. Check the time budget also before each LLM call and before verify(). The status reflects the stop reason: the final attempt reached verify() and failed → FAILED; the budget ran out before verify() could run → BUDGET_EXHAUSTED.
+  Q20. M4 is accepted as pipeline-complete (fake LLM + real verification). The real-model criterion moves to M4-pilot (D-020).
+  M7a additions:
+  1. Diversity: bugs within an app must differ in code location and shape. Injection patches of one app must not overlap in lines. Avoid near-duplicates (e.g. several identical 404→500 swaps).
+  2. Add `difficulty: easy|medium|hard` to bug.yaml. At least 5 bugs need a 2-file fix (e.g. backend error shape + UI handling).
+  3. Each app's regression suite includes positive boundary tests (like todo), so over-strict fixes are caught.
+  4. symptom_report reads like a real user report: varied detail, never file or function names.
+  5. Booking/PostgreSQL: initialize the schema once at startup (instrumentation.ts) or under an advisory lock, never as racy lazy CREATE TABLE.
+  6. Threat to validity (for the thesis, no action now): the apps and bugs are written by Claude, which is also a candidate repair model. Mitigation: documented mutation operators, a few bugs injected by hand by the author, and at least one non-Anthropic model in the experiments.

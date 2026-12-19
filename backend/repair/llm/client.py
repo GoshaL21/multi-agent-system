@@ -196,9 +196,13 @@ def parse_usage(raw: dict) -> Usage:
 
 
 def total_spend(runs_dir: Path) -> float:
-    """Sum of usage.cost over every llm_calls.jsonl under runs_dir (D-019.2)."""
+    """Sum of usage.cost over every llm_calls.jsonl under runs_dir, at any depth.
+
+    On a campaign folder this is the campaign's spend (D-021.Q18); on
+    experiments/runs/ it is the all-time total (reported only).
+    """
     total = 0.0
-    for log in runs_dir.glob("*/llm_calls.jsonl"):
+    for log in runs_dir.rglob("llm_calls.jsonl"):
         for line in log.read_text().splitlines():
             if line.strip():
                 total += json.loads(line).get("cost_usd") or 0.0

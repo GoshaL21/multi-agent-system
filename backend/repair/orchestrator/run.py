@@ -40,7 +40,10 @@ from .graph import Context, build_graph, initial_state
 
 RUNS_DIR = REPO_ROOT / "experiments" / "runs"
 VARIANT = "m4-fix-loop"  # single Fix Agent, repair-only setting (M4)
-STATUSES = ("VERIFIED", "NOT_VERIFIED", "BUDGET_EXHAUSTED", "ERROR")
+# VERIFIED; FAILED = the last attempt reached verify() and failed; BUDGET_EXHAUSTED =
+# tokens/time ran out before verify() could run (D-021.Q19); ERROR = infrastructure.
+STATUSES = ("VERIFIED", "FAILED", "BUDGET_EXHAUSTED", "ERROR")
+DEFAULT_CAMPAIGN = "pilot"
 
 sys.path.insert(0, str(BENCHMARK_DIR / "tools"))
 from inject import bug_dir, inject, load_bug  # noqa: E402
@@ -55,11 +58,23 @@ def new_run_id(bug_id: str, profile: ModelProfile, seed: int) -> str:
     return f"{stamp}-{bug_id}-{profile.name}-s{seed}-{secrets.token_hex(2)}"
 
 
-def check_spend(runs_dir: Path, budget: Budget) -> float:
+def campaign_dir(campaign: str) -> Path:
+    return RUNS_DIR / campaign
+
+
+def check_spend(runs_dir: Path, budget: Budget, campaign: str) -> float:
+    """Refuse a new run once the campaign's spend reaches its cap (D-021.Q18)."""
+    if campaign not in budget.campaign_caps_usd:
+        known = ", ".join(budget.campaign_caps_usd)
+        raise ValueError(
+            f"campaign {campaign!r} has no spend cap in config/budget.yaml (known: {known})"
+        )
+    cap = budget.campaign_caps_usd[campaign]
     spent = total_spend(runs_dir)
-    if spent >= budget.pilot_cap_usd:
+    if spent >= cap:
         raise SpendCapReached(
-            f"spend cap reached: ${spent:.4f} >= ${budget.pilot_cap_usd} (config/budget.yaml)"
+            f"spend cap of campaign {campaign!r} reached: ${spent:.4f} >= ${cap} "
+            "(config/budget.yaml)"
         )
     return spent
 
@@ -68,15 +83,18 @@ def run_bug(
     bug_id: str,
     profile: ModelProfile,
     seed: int = 0,
-    runs_dir: Path = RUNS_DIR,
+    runs_dir: Path | None = None,
     budget: Budget | None = None,
     transport: Transport | None = None,
     verify_fn=verify,
     baseline_fn=baseline,
+    campaign: str = DEFAULT_CAMPAIGN,
 ) -> dict:
-    """One repair run. Returns result.json's content (also written to the run dir)."""
+    """One repair run of a campaign. Returns result.json's content (also written to the run
+    dir). runs_dir is the campaign folder (default experiments/runs/<campaign>/)."""
     budget = budget or load_budget()
-    spent_before = check_spend(runs_dir, budget)
+    runs_dir = runs_dir or campaign_dir(campaign)
+    spent_before = check_spend(runs_dir, budget, campaign)
     run_id = new_run_id(bug_id, profile, seed)
     run_dir = runs_dir / run_id
     run_dir.mkdir(parents=True)
@@ -88,6 +106,7 @@ def run_bug(
         "run_id": run_id,
         "bug_id": bug_id,
         "variant": VARIANT,
+        "campaign": campaign,
         "setting": "repair-only",
         "seed": seed,
         "seed_note": "repetition index; also sent as API seed, best-effort only (D-019.4)",
@@ -95,7 +114,7 @@ def run_bug(
         "request": request,
         "budget": budget.model_dump(),
         "system_commit": system_commit(),
-        "spent_before_usd": round(spent_before, 6),
+        "campaign_spent_before_usd": round(spent_before, 6),
         "started": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     (run_dir / "config.json").write_text(json.dumps(config, indent=2))
@@ -171,10 +190,13 @@ def run_pilot(
     bug_ids: list[str],
     seeds: list[int],
     profile: ModelProfile,
-    runs_dir: Path = RUNS_DIR,
+    runs_dir: Path | None = None,
+    campaign: str = DEFAULT_CAMPAIGN,
     **kwargs,
 ) -> Path:
     """Run every bug x seed; an ERROR run is re-run once (D-019.7). Writes a summary JSON."""
+    runs_dir = runs_dir or campaign_dir(campaign)
+    kwargs["campaign"] = campaign
     results = []
     stopped = None
     for seed in seeds:
@@ -203,6 +225,9 @@ def run_pilot(
     summary_path = runs_dir / f"summary-{stamp}-{profile.name}.json"
     counted = [r for r in results if not r["excluded_from_metrics"]]
     summary = {
+        "campaign": campaign,
+        "campaign_spend_usd": round(total_spend(runs_dir), 6),
+        "all_time_spend_usd": round(total_spend(RUNS_DIR), 6),  # reported only (D-021.Q18)
         "profile": profile.name,
         "model": profile.slug,
         "bugs": bug_ids,

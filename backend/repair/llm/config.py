@@ -17,7 +17,7 @@ class Budget(BaseModel):
     max_wall_time_s: float
     max_changed_files: int
     max_tool_calls_per_attempt: int
-    pilot_cap_usd: float
+    campaign_caps_usd: dict[str, float]
 
 
 class ModelProfile(BaseModel):
